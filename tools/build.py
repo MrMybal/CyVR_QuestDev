@@ -20,6 +20,8 @@ def main():
     args.add_argument('--clean', action='store_true')
     args.add_argument('--cyui', default=os.environ.get('CYUI_ROOT'))
     args.add_argument('--build-dir', type=Path, default=Path('build/windows'))
+    args.add_argument('--version-override', help='Isolated installation tests only; production packages require VERSION')
+    args.add_argument('--test-timeout-scale',type=int,choices=range(1,11),default=1,help='Host-load tolerance for process fixtures; application timeouts are unchanged')
     options = args.parse_args()
     build_documentation()
     cyui = Path(options.cyui).expanduser().resolve() if options.cyui else next(
@@ -50,14 +52,16 @@ def main():
     ninja = str(cmake_root / 'Ninja/ninja.exe')
     build = (root / options.build_dir).resolve()
     compiler = str(Path(configured['VCTOOLSINSTALLDIR']) / 'bin/Hostx64/x64/cl.exe')
-    subprocess.run([cmake, '-S', str(root), '-B', str(build), '-G', 'Ninja', f'-DCMAKE_MAKE_PROGRAM={ninja}', f'-DCMAKE_CXX_COMPILER={compiler}', '-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_CXX_FLAGS_RELEASE=/O2 /Ob2 /DNDEBUG', f'-DCYUI_ROOT={cyui or str()}', '-DBUILD_TESTING=ON'], env=configured, check=True)
+    subprocess.run([cmake, '-S', str(root), '-B', str(build), '-G', 'Ninja', f'-DCMAKE_MAKE_PROGRAM={ninja}', f'-DCMAKE_CXX_COMPILER={compiler}', '-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_CXX_FLAGS_RELEASE=/O2 /Ob2 /DNDEBUG', f'-DCYUI_ROOT={cyui or str()}', '-DBUILD_TESTING=ON', f'-DQUESTDEV_VERSION_OVERRIDE={options.version_override or str()}'], env=configured, check=True)
     build_command = [cmake, '--build', str(build), '--parallel', '8']
     if options.clean:
         build_command.append('--clean-first')
     subprocess.run(build_command, env=configured, check=True)
     exe=build/'CyVR_QuestDev.exe'
-    (build/'UI-BUILD.json').write_text(json.dumps({'cyuiRevision':REVISION,'modules':['Core','Canvas','Plots','Code','CodeEditor','DocumentViews','Images'],'sha256':hashlib.sha256(exe.read_bytes()).hexdigest()},indent=2),encoding='utf-8')
+    (build/'UI-BUILD.json').write_text(json.dumps({'version':options.version_override or (root/'VERSION').read_text().strip(),'cyuiRevision':REVISION,'modules':['Core','Canvas','Plots','Code','CodeEditor','DocumentViews','Images'],'sha256':hashlib.sha256(exe.read_bytes()).hexdigest()},indent=2),encoding='utf-8')
     if options.test:
+        configured['QUESTDEV_TEST_TIMEOUT_SCALE']=str(options.test_timeout_scale)
+        print('Process-fixture timing tolerance: '+str(options.test_timeout_scale)+'; application timeouts unchanged.',flush=True)
         ctest = str(cmake_root / 'CMake/bin/ctest.exe')
         subprocess.run([ctest, '--test-dir', str(build), '--output-on-failure'], env=configured, check=True)
     if options.run:

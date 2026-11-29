@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Cyberalien
 // SPDX-License-Identifier: GPL-3.0-only
+#include "timing.hpp"
 #include "quest/transfers.hpp"
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -39,9 +40,9 @@ int main(int argc,char** argv){try{
     auto hidden=root/L"hidden-fixture.txt";write(hidden,"hidden fixture");check(SetFileAttributesW(hidden.c_str(),FILE_ATTRIBUTE_HIDDEN)!=FALSE,"Windows hidden fixture");auto hiddenListing=listLocalFiles(root.wstring());bool hiddenFound=false;for(const auto& entry:hiddenListing.entries)if(entry.name=="hidden-fixture.txt")hiddenFound=entry.hidden;check(hiddenFound,"PC listing preserves Windows hidden attributes");
     if(argc>1){
         Backend backend(widen(argv[1]));auto session=backend.select("FAKE-QUEST");TransferQueue real;auto item=download(root/L"actual transfer é.txt");auto id=real.add(item);real.start("FAKE-QUEST");auto actual=prepareTransfer(item);auto job=backend.submit(actual.request);real.started(id,job);bool finished=false;
-        auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);while(std::chrono::steady_clock::now()<deadline&&!finished){for(const auto& e:backend.poll())if(e.kind==BackendEvent::JobDone&&e.job==job){check(e.session==session&&e.ok,"real backend completes guarded pull");finishTransfer(actual,e.ok);real.finish(job,e.ok,e.cancelled,e.text);finished=true;}std::this_thread::sleep_for(std::chrono::milliseconds(10));}
+        auto deadline=std::chrono::steady_clock::now()+fixtureTime(std::chrono::seconds(5));while(std::chrono::steady_clock::now()<deadline&&!finished){for(const auto& e:backend.poll())if(e.kind==BackendEvent::JobDone&&e.job==job){check(e.session==session&&e.ok,"real backend completes guarded pull");finishTransfer(actual,e.ok);real.finish(job,e.ok,e.cancelled,e.text);finished=true;}std::this_thread::sleep_for(std::chrono::milliseconds(10));}
         check(finished&&real.count(TransferState::succeeded)==1&&read(item.local)=="fixture Quest payload\n","queued download uses background ADB and exact bytes");
-        auto cancelledItem=download(root/L"cancelled.txt");auto staged=prepareTransfer(cancelledItem);write(staged.temporary,"partial fixture");auto hanging=backend.submit({"owned transfer fixture",{{{"shell","job-hang"},{}}},30000,true});backend.cancel(hanging);finished=false;deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
+        auto cancelledItem=download(root/L"cancelled.txt");auto staged=prepareTransfer(cancelledItem);write(staged.temporary,"partial fixture");auto hanging=backend.submit({"owned transfer fixture",{{{"shell","job-hang"},{}}},fixtureTime(30000),true});backend.cancel(hanging);finished=false;deadline=std::chrono::steady_clock::now()+fixtureTime(std::chrono::seconds(5));
         while(std::chrono::steady_clock::now()<deadline&&!finished){for(const auto& e:backend.poll())if(e.kind==BackendEvent::JobDone&&e.job==hanging){check(e.cancelled&&!e.ok,"backend acknowledges cancellation of the owned job");finishTransfer(staged,false);finished=true;}std::this_thread::sleep_for(std::chrono::milliseconds(10));}
         check(finished&&!std::filesystem::exists(staged.temporary)&&!std::filesystem::exists(cancelledItem.local),"cancelled background transfer leaves no partial destination");
     }

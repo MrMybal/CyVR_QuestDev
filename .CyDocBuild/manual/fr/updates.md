@@ -1,35 +1,37 @@
 ---
 id: updates
-title: Mettre à jour et restaurer
-description: Choisissez un canal, vérifiez le téléchargement et restaurez l'installation précédente.
+title: Installer, mettre à jour et récupérer avec CyInstaller
+description: Mettez à jour installations et copies portables via GitHub Releases en conservant vos fichiers.
 section: Préférences
 parent: settings
 order: 81
-sourceRevision: 1
+sourceRevision: 3
 ---
 
-## Rechercher et télécharger une release {#download}
+## Rechercher une version {#download}
 
-Ouvrez **Réglages → Mises à jour GitHub**. Choisissez **Alpha et préversions** pour les versions Alpha ; le mode stable ignore les préversions. La version publiée compatible la plus récente est choisie par son numéro, sans proposer de retour en arrière. Les brouillons et distributions incompatibles sont ignorés. La recherche au démarrage est facultative et désactivée initialement ; le téléchargement reste explicite.
+Ouvrez **Réglages → Mises à jour CyInstaller**. Une installation comme l'archive portable autonome officielle utilise son propre moteur `_cyinstall/`. Une recherche manuelle ignore l'intervalle automatique ; **Rechercher au démarrage** respecte le choix du moteur et son intervalle de 24 heures. **Beta / Alpha** comprend les préversions ; **Stable** sélectionne les versions stables.
 
-Le dépôt est public : l'accès aux releases ne nécessite pas de connexion, sous réserve des limites de requêtes GitHub. **Connexion Git existante** peut réutiliser Git Credential Manager sans demande interactive en arrière-plan. Pour un accès authentifié sans Git, saisissez dans le champ masqué un jeton à accès fin limité à ce dépôt avec **Contents : lecture**. Il est conservé dans le Gestionnaire d'identifiants Windows. **Oublier ce jeton** retire seulement l'entrée QuestDev, sans déconnecter Git ni les fournisseurs IA.
+Cette release utilise explicitement le **mode de vérification GitHub** : dépôt GitHub configuré, HTTPS et contrôles d'intégrité SHA-256. Elle ne possède ni signature éditeur, ni clé privée de signature, ni champ d'authentification GitHub. Ces releases ne sont pas signées cryptographiquement. Les recherches et téléchargements en ligne nécessitent des assets applicatifs accessibles sans authentification ; aucun jeton GitHub n'est embarqué.
 
-**Télécharger et vérifier** récupère le ZIP Windows x64, vérifie son SHA-256 contre GitHub et `SHA256SUMS.txt`, puis contrôle le manifeste des fichiers extraits. L'autorisation API n'est pas transmise aux serveurs de fichiers lors des redirections. Le téléchargement est annulable ; un paquet incomplet ou refusé n'est pas installé.
+**Ouvrir CyInstaller** affiche la fenêtre du moteur local. **Plus tard** laisse QuestDev ouvert. Arrêtez transferts, captures, mirroring et réponse IA avant d'accepter une mise à jour. QuestDev enregistre les préférences à la fermeture normale ; le moteur vérifie les fichiers, ferme l'appelant, applique la mise à jour et le relance. Les erreurs restent des erreurs, et les résultats en cache hors ligne sont signalés.
 
-```image
-{"id":"update-settings","src":"assets/github-updates.png","alt":"Canaux de release GitHub et actions de mise à jour dans les réglages de démonstration","controls":"minimal"}
-```
+## Première migration et installation {#install}
 
-## Installer et redémarrer {#install}
+La première distribution publique CyInstaller est **0.10.0-alpha.2**. Les téléchargements 0.9 et antérieurs utilisaient l'ancien installateur/updater. Gardez une sauvegarde et l'ancienne application jusqu'à validation de la migration.
 
-Terminez ou annulez les listes de fichiers et arrêtez captures, enregistrements et mirroring avant l'installation. **Installer et redémarrer** prépare l'installation à côté du dossier courant. Un programme séparé attend la fermeture normale de QuestDev, sauvegarde l'ancien dossier, le remplace puis attend que la nouvelle app confirme le démarrage de son interface et de ses services. Si le démarrage échoue, il tente de restaurer et relancer la sauvegarde.
+Pour une installation, fermez l'ancienne app puis lancez le **win-x64-setup.exe** officiel dans un nouveau dossier vide. Le défaut `%LOCALAPPDATA%/Programs/CyVR QuestDev-CyInstaller` est distinct de l'ancien programme. Les préférences restent sous `%LOCALAPPDATA%/CyVR/QuestDev` ; les réglages connus d'apparence, de disposition et d'IA sont copiés une seule fois dans `config` sans écraser la destination ni supprimer les originaux. Plugins personnels, profils de plugins, données de l'assistant et `MetricsCaptures` gardent leurs emplacements. La désinstallation standard préserve les données personnelles.
 
-Les préférences dans `%LOCALAPPDATA%/CyVR/QuestDev` restent en place. Les fichiers personnels supplémentaires et plugins ajoutés dans le dossier de l'app sont conservés. Si un fichier fourni a été modifié ou qu'un fichier personnel entre en conflit avec un nouveau composant, l'installation automatique est refusée avant remplacement.
+Pour le portable, extrayez le **win-x64-portable.zip complet** dans un dossier distinct et modifiable, puis lancez `CyVR_QuestDev.exe`. Cette archive contient déjà le moteur et son véritable reçu portable ; aucun setup ni enregistrement système n'est nécessaire. La configuration réside dans `UserData/config`, les données de l'assistant dans `UserData/assistant`, et captures/plugins/profils restent dans `UserData`. Déplacez tout le dossier après fermeture. Chaque copie possède ses propres données et son état de mise à jour ; elle ne met à jour ni une autre copie ni une installation. `CyInstallerUpdate.exe` ouvre aussi directement son updater. Le **portable-payload.zip** sert à l'updater, pas à l'extraction initiale.
 
-L'installation automatique nécessite un dossier dédié et modifiable issu du ZIP portable ou de l'installateur par utilisateur. Les builds de développement, copies Git, dossiers système et liens/jonctions dans l'arbre remplacé sont refusés. Aucune élévation administrateur n'est lancée. De gros dossiers personnels peuvent nécessiter une installation manuelle dans un emplacement dédié. Les raccourcis et fichiers de désinstallation Windows sont conservés pour les distributions installées.
+Les anciennes distributions ZIP utilisaient le profil AppData partagé. Pour en migrer une, fermez-la, sauvegardez ce profil et copiez explicitement les réglages souhaités dans le nouveau `UserData/config`, puis les fichiers personnels dans les sous-dossiers correspondants de `UserData`. Aucun fichier n'est déplacé ou supprimé silencieusement. Copier un moteur dans un ancien dossier arbitraire ne crée pas une copie gérée valide.
 
-## Restaurer une sauvegarde {#restore}
+**Prototype local signé :** la version 0.10.0-alpha.1 était une expérimentation Ed25519 non publiée. Une copie ayant adopté cette politique ne peut pas revenir au mode GitHub par une mise à jour ordinaire. Sauvegardez ses fichiers personnels, fermez-la, utilisez la désinstallation standard de son moteur existant en conservant les données, puis installez le nouveau setup officiel dans un dossier vide. Pour une copie portable signée, extrayez la nouvelle archive séparément et transférez explicitement les données utiles. Aucun enregistrement de confiance n'est réécrit pour contourner cette restriction.
 
-**Restaurer et redémarrer** revient à la sauvegarde associée au dossier courant de l'application. Les sauvegardes ne sont pas supprimées automatiquement. **Ouvrir le dossier des mises à jour** affiche téléchargements et résultats ; les sauvegardes de l'installation résident dans des dossiers voisins de l'application installée.
+Après changement du dossier de l'exécutable, recopiez la nouvelle configuration MCP dans les clients externes : le chemin du Python change. Conservez les fichiers personnels placés dans un ancien dossier de programme jusqu'à leur transfert volontaire.
 
-Les mises à jour sont disponibles à partir de QuestDev 0.7. Les versions antérieures nécessitent un premier téléchargement manuel. Les copies de sources utilisent leur compilation de développement plutôt que le remplacement automatique. La [page des releases](https://github.com/MrMybal/CyVR_QuestDev/releases) fournit l'installateur, le ZIP portable, les sources et les empreintes publiés.
+## Confirmation du démarrage et récupération {#restore}
+
+QuestDev appelle son moteur local au démarrage et confirme seulement après initialisation de l'interface et du service Core. Des démarrages répétés sans confirmation peuvent suggérer le code 103 et ouvrir la fenêtre de récupération du moteur. `rollback` restaure une version précédente disponible, y compris après déplacement d'un portable, tout en préservant les données utilisateur déclarées.
+
+Un moteur ou reçu installé absent nécessite une réparation ou le setup connu. Restaurez un portable endommagé depuis son archive officielle complète en conservant `UserData` ; ne le réparez pas comme une installation classique. Aucun repli vers l'updater Python retiré n'existe. Gardez `_cyinstall/`, Python, plugins et `Documentation/` avec l'app. L'aide locale fonctionne hors ligne ; les mises à jour en ligne nécessitent des [assets GitHub accessibles](https://github.com/MrMybal/CyVR_QuestDev/releases).

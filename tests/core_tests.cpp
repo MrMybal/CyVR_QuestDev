@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Cyberalien
 // SPDX-License-Identifier: GPL-3.0-only
 
+#include "timing.hpp"
 #include "quest/backend.hpp"
 #include "quest/plugins.hpp"
 #include <filesystem>
@@ -68,13 +69,13 @@ int main(int argc,char** argv) {
         byteBound.setPackages(packages);byteBound.snapshot({{1,10001,"com.test.alpha"}},110);check(byteBound.bytes()<=1024,"reattribution keeps memory bound");
         store.clear();store.ingest("103.1 701 702 I Tag: identity-after-clear");check(store.entries().size()==1&&store.entries()[0].package=="com.test.alpha","clear keeps attribution");store.reset();check(store.entries().empty()&&store.processes().empty(),"device reset");
         if(argc>1) {
-            auto exe=widen(argv[1]);auto quoted=runProcess(exe,{"--echo","path with spaces","C:\\trailing\\","a\"b","é"});
+            auto exe=widen(argv[1]);auto quoted=runProcess(exe,{"--echo","path with spaces","C:\\trailing\\","a\"b","é"},fixtureTime(5000));
             check(quoted.code==0&&quoted.output=="path with spaces\nC:\\trailing\\\na\"b\né\n","process argument quoting");
             auto timeout=runProcess(exe,{"--hang"},120);check(timeout.timedOut&&timeout.code!=0,"process cancellation");
             auto unrelated=std::filesystem::current_path()/(L"handle-isolation-"+std::to_wstring(GetCurrentProcessId())+L".tmp");SECURITY_ATTRIBUTES inheritable{sizeof(inheritable),nullptr,TRUE};
             auto file=CreateFileW(unrelated.c_str(),GENERIC_WRITE,FILE_SHARE_READ|FILE_SHARE_WRITE,&inheritable,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);check(file!=INVALID_HANDLE_VALUE,"fresh inheritable handle fixture");
-            std::atomic<bool> ready{false},cancelHold{false};std::thread held([&]{runProcess(exe,{"--hold"},10000,&cancelHold,[&](const std::string& chunk){if(chunk.find("ready")!=std::string::npos)ready=true;});});
-            auto handleDeadline=std::chrono::steady_clock::now()+std::chrono::seconds(3);while(!ready&&std::chrono::steady_clock::now()<handleDeadline)std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            std::atomic<bool> ready{false},cancelHold{false};std::thread held([&]{runProcess(exe,{"--hold"},fixtureTime(10000),&cancelHold,[&](const std::string& chunk){if(chunk.find("ready")!=std::string::npos)ready=true;});});
+            auto handleDeadline=std::chrono::steady_clock::now()+fixtureTime(std::chrono::seconds(3));while(!ready&&std::chrono::steady_clock::now()<handleDeadline)std::this_thread::sleep_for(std::chrono::milliseconds(5));
             CloseHandle(file);bool isolated=DeleteFileW(unrelated.c_str())!=FALSE;cancelHold=true;held.join();std::error_code cleanupError;std::filesystem::remove(unrelated,cleanupError);check(ready&&isolated,"background ADB cannot inherit and lock unrelated local files");
             std::string parseError;auto arguments=parseCommand("pull \"/sdcard/a file.txt\" \"C:\\My Files\\a.txt\"",parseError);
             check(parseError.empty()&&arguments.size()==3&&arguments[2]=="C:\\My Files\\a.txt","terminal argument parser keeps paths");
@@ -87,12 +88,12 @@ int main(int argc,char** argv) {
             check(!parsePlugin("[plugin]\napi=99\nid=x\nname=x\npackage=com.test.alpha").error.empty(),"plugin rejects unsupported API");
             check(!parsePlugin("[plugin]\napi=1\nid=x\nname=x\npackage=com.test.alpha\n[link]\nlocal_port=70000\nremote_port=1").error.empty(),"plugin port validation");
             auto binaryPath=std::filesystem::current_path()/L"questdev-binary-test.bin";
-            auto binary=runProcess(exe,{"-s","FAKE-QUEST","exec-out","screencap","-p"},2000,nullptr,{},binaryPath.wstring());
+            auto binary=runProcess(exe,{"-s","FAKE-QUEST","exec-out","screencap","-p"},fixtureTime(2000),nullptr,{},binaryPath.wstring());
             std::ifstream binaryFile(binaryPath,std::ios::binary);std::string bytes((std::istreambuf_iterator<char>(binaryFile)),{});binaryFile.close();std::filesystem::remove(binaryPath);
             check(binary.code==0&&bytes.size()==7&&bytes[3]=='\0'&&binary.output.find("binary diagnostic")!=std::string::npos,"binary stdout stays separate from stderr");
             {
-                Backend jobs(exe);jobs.select("FAKE-QUEST");auto hang=jobs.submit({"long",{{{"shell","job-hang"},{}}},10000,true,{{{"shell","job-stream"},{}}}});auto stream=jobs.submit({"short",{{{"shell","job-stream"},{}}},1000,true});auto failure=jobs.submit({"failure",{{{"shell","job-fail"},{}}},1000,true});
-                bool streamDone=false,hangDone=false,failed=false,output=false,cleaned=false;auto until=std::chrono::steady_clock::now()+std::chrono::seconds(4);jobs.cancel(hang);
+                Backend jobs(exe);jobs.select("FAKE-QUEST");auto hang=jobs.submit({"long",{{{"shell","job-hang"},{}}},fixtureTime(10000),true,{{{"shell","job-stream"},{}}}});auto stream=jobs.submit({"short",{{{"shell","job-stream"},{}}},fixtureTime(1000),true});auto failure=jobs.submit({"failure",{{{"shell","job-fail"},{}}},fixtureTime(1000),true});
+                bool streamDone=false,hangDone=false,failed=false,output=false,cleaned=false;auto until=std::chrono::steady_clock::now()+fixtureTime(std::chrono::seconds(4));jobs.cancel(hang);
                 while(std::chrono::steady_clock::now()<until&&(!streamDone||!hangDone||!failed)){
                     for(const auto& event:jobs.poll()){
                         if(event.job==stream&&event.kind==BackendEvent::JobOutput&&event.text.find("chunk-")!=std::string::npos)output=true;
@@ -103,7 +104,7 @@ int main(int argc,char** argv) {
                 check(streamDone&&output,"ADB jobs stream without blocking a concurrent command");check(hangDone&&cleaned,"ADB cancellation acknowledges process exit and cleanup");check(failed,"ADB exit status is preserved");
             }
             Backend backend(exe);uint64_t sid=backend.select("FAKE-QUEST");LogStore captured;bool seenDevices=false,operation=false;
-            auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(8);
+            auto deadline=std::chrono::steady_clock::now()+fixtureTime(std::chrono::seconds(8));
             while(std::chrono::steady_clock::now()<deadline) {
                 for(auto& event:backend.poll()) {
                     if(event.kind==BackendEvent::Devices)seenDevices=!event.devices.empty();
@@ -117,15 +118,15 @@ int main(int argc,char** argv) {
             }
             check(seenDevices&&captured.entries().size()>=5,"backend starts capture");
             check(message(captured,"app A ready").package=="com.test.alpha"&&message(captured,"app B ready").package=="com.test.beta"&&message(captured,"restarted renderer").package=="com.test.alpha","end to end application routing");
-            backend.action("launch","com.test.alpha");deadline=std::chrono::steady_clock::now()+std::chrono::seconds(3);
+            backend.action("launch","com.test.alpha");deadline=std::chrono::steady_clock::now()+fixtureTime(std::chrono::seconds(3));
             while(std::chrono::steady_clock::now()<deadline&&!operation){for(const auto& event:backend.poll())if(event.kind==BackendEvent::Operation)operation=event.ok;std::this_thread::sleep_for(std::chrono::milliseconds(20));}
             check(operation,"launch activity");auto newSid=backend.select("OTHER-DEVICE");check(newSid!=sid,"device session isolation");
-            backend.select("");backend.action("connect","192.168.1.10:5555");bool connected=false;deadline=std::chrono::steady_clock::now()+std::chrono::seconds(3);
+            backend.select("");backend.action("connect","192.168.1.10:5555");bool connected=false;deadline=std::chrono::steady_clock::now()+fixtureTime(std::chrono::seconds(3));
             while(std::chrono::steady_clock::now()<deadline&&!connected){for(const auto& event:backend.poll())if(event.kind==BackendEvent::Operation&&event.text.find("connected to")!=std::string::npos)connected=event.ok;std::this_thread::sleep_for(std::chrono::milliseconds(20));}
             check(connected,"wifi connect without selected device");
             SetEnvironmentVariableW(L"QUEST_FAKE_LOGCAT_EXIT",L"1");
             {
-                Backend retry(exe);auto retrySid=retry.select("FAKE-QUEST");int retries=0,lines=0;deadline=std::chrono::steady_clock::now()+std::chrono::seconds(7);
+                Backend retry(exe);auto retrySid=retry.select("FAKE-QUEST");int retries=0,lines=0;deadline=std::chrono::steady_clock::now()+fixtureTime(std::chrono::seconds(7));
                 while(std::chrono::steady_clock::now()<deadline && (retries<2||lines<10)) {
                     for(const auto& event:retry.poll())if(event.session==retrySid){if(event.kind==BackendEvent::Status && event.ok)++retries;if(event.kind==BackendEvent::Lines)lines+=int(event.lines.size());}
                     std::this_thread::sleep_for(std::chrono::milliseconds(20));

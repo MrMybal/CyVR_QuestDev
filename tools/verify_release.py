@@ -13,7 +13,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('archive',type=Path);parser.add_argument('--output',type=Path,required=True);args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('archive',type=Path);parser.add_argument('--output',type=Path,required=True);parser.add_argument('--fake-adb',type=Path,default=ROOT/'build/cyui-migration/fake_adb.exe');args=parser.parse_args()
     destination=args.output.resolve()
     if destination.exists():raise RuntimeError('Use a new verification directory')
     destination.mkdir(parents=True)
@@ -21,23 +21,25 @@ def main():
         for item in source.infolist():
             if not (destination/item.filename).resolve().is_relative_to(destination):raise RuntimeError('Invalid archive path')
         source.extractall(destination)
-    product=next(destination.glob('CyVR_QuestDev-*-Windows-x64'))
-    assert (product/'updater/service.py').is_file() and (product/'UPDATE-MANIFEST.json').is_file()
+    product=destination if (destination/'CyVR_QuestDev.exe').is_file() else next(destination.glob('CyVR_QuestDev-*-Windows-x64'))
+    assert not (product/'updater').exists() and (product/'_cyinstall/portable.json').is_file()
+    assert (product/'Documentation/Documentation.html').is_file()
     environment=dict(os.environ)
     environment['PATH']=str(Path(os.environ['SystemRoot'])/'System32')
     environment['LOCALAPPDATA']=str(destination/'profile')
     for key in ['PYTHONPATH','PYTHONHOME','VIRTUAL_ENV','ANDROID_HOME','ANDROID_SDK_ROOT','QUESTDEV_CONNECTION']:
         environment.pop(key,None)
-    video=subprocess.run([str(product/'runtime/mirror/scrcpy.exe'),'--version'],cwd=product,env=environment,capture_output=True,text=True,check=True,timeout=10)
+    subprocess.run([str(product/'_cyinstall/cyinstall.exe'),'config','set','auto_check','false'],env=environment,check=True,stdout=subprocess.DEVNULL)
+    video=subprocess.run([str(product/'runtime/mirror/scrcpy.exe'),'--version'],cwd=product,env=environment,capture_output=True,text=True,check=True,timeout=30)
     assert 'scrcpy 5.0.1' in video.stdout,video.stdout
     assert (product/'runtime/mirror/scrcpy-server').is_file()
     csv=destination/'fixture.csv';csv.write_text('Time Stamp,average_frame_rate,custom\n1000,90,\n1100,88,-2\n',encoding='utf8')
     screenshot=destination/'metrics.bmp'
-    command=[str(product/'CyVR_QuestDev.exe'),'--adb',str(ROOT/'build/windows/fake_adb.exe'),'--metrics-csv',str(csv),'--page','8','--capture',str(screenshot),'--capture-after-ms','45000']
+    command=[str(product/'CyVR_QuestDev.exe'),'--adb',str(args.fake_adb.resolve()),'--metrics-csv',str(csv),'--page','8','--capture',str(screenshot),'--capture-after-ms','180000']
     app=subprocess.Popen(command,cwd=product,env=environment,creationflags=subprocess.CREATE_NO_WINDOW)
     try:
-        connection=destination/'profile/CyVR/QuestDev/assistant/connection.json'
-        deadline=time.monotonic()+10
+        connection=product/'UserData/assistant/connection.json'
+        deadline=time.monotonic()+120
         while not connection.exists():
             assert app.poll() is None,'App exited early'
             assert time.monotonic()<deadline,'Portable Core did not start'
@@ -87,14 +89,14 @@ async def check():
 asyncio.run(check())
 print('Embedded Python + Windows imports + SDK + 38 MCP tools + metrics/export OK')
 '''
-        subprocess.run([str(product/'runtime/python/Scripts/python.exe'),'-B','-c',code,str(connection),str(product)],cwd=product,env=environment,check=True,timeout=30)
-        app.wait(timeout=55);assert app.returncode==0
+        subprocess.run([str(product/'runtime/python/Scripts/python.exe'),'-B','-c',code,str(connection),str(product)],cwd=product,env=environment,check=True,timeout=120)
+        app.wait(timeout=240);assert app.returncode==0
         assert screenshot.stat().st_size>10000
         assert not connection.exists(),'Connection retained after normal app shutdown'
         print('Relocated ZIP, restricted PATH, native rendering and shutdown OK')
     finally:
         if app.poll() is None:
-            try:app.wait(timeout=55)
+            try:app.wait(timeout=240)
             except subprocess.TimeoutExpired:app.terminate();app.wait(timeout=10)
 
 

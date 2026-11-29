@@ -249,7 +249,7 @@ def main():
     server=make_server(runtime,port=0)
     server_thread=threading.Thread(target=server.serve_forever,daemon=True);server_thread.start()
     connection=root/'connection.json';connection.write_text(json.dumps({'url':f'http://127.0.0.1:{server.server_port}/v1','token':external['token']}),encoding='utf-8')
-    config={'mcpServers':{'cyvr-questdev':{'command':str(Path(os.sys.executable).resolve()),'args':[str(Path(__file__).with_name('tool.py').resolve()),'mcp','--connection',str(connection)]}}}
+    config={'mcpServers':{'cyvr-questdev':{'command':str(Path(os.sys.executable).resolve()),'args':['-B',str(Path(__file__).with_name('tool.py').resolve()),'mcp','--connection',str(connection)]}}}
     config_path=root/'mcp-config.json';config_path.write_text(json.dumps(config,indent=2),encoding='utf-8')
     conversation=Conversation(runtime,runtime.authenticate(native['token']),host,root)
     emit('ready',sdkVersion=importlib.metadata.version('cytools-core'),connectionFile=str(connection),mcpConfig=str(config_path))

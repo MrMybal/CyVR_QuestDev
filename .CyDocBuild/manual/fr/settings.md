@@ -4,7 +4,7 @@ title: Apparence et rétention des logs
 description: Réglez ADB, les thèmes, la densité, la langue et les limites du journal local.
 section: Préférences
 order: 80
-sourceRevision: 1
+sourceRevision: 3
 ---
 
 ## Adapter l'espace de travail {#appearance}
@@ -29,4 +29,8 @@ Choisissez un budget adapté au PC et à la durée de session. Exportez les jour
 
 Les préférences utilisateur résident dans `%LOCALAPPDATA%/CyVR/QuestDev`, séparément de l'installation. Les profils de plugins s'enregistrent explicitement ; les préférences des volets de fichiers et de préparation sont mémorisées, tandis que la liste de transferts ne dure que le temps de la session.
 
+Les installations gérées enregistrent les préférences d’apparence et d’IA dans le sous-dossier `config` ; les anciennes préférences connues sont copiées une seule fois sans écraser les fichiers présents. Les plugins personnels et captures gardent leurs emplacements.
+
 Consultez [Mises à jour](doc:updates#download) pour les canaux et l'installation. La connexion fournisseur et la politique d'action sont dans [Assistant IA](doc:assistant#connect). Conservez tout le dossier d'une distribution portable pour garder le runtime, les plugins et le manuel local disponibles.
+
+Le portable autonome officiel conserve ces préférences dans `UserData/config` et les données personnelles dans `UserData` à côté de son exécutable. Déplacez tout le dossier fermé ; chaque copie reste indépendante.

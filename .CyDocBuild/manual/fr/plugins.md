@@ -4,7 +4,7 @@ title: OVR Metrics et CyInsightOVR
 description: Configurez les outils du casque, appliquez les profils et reliez les applications compagnons.
 section: Outils
 order: 60
-sourceRevision: 1
+sourceRevision: 2
 ---
 
 ## OVR Metrics Tool {#ovr}
@@ -44,3 +44,5 @@ Les manifestes déclaratifs `.cyplugin` sont chargés dans le dossier fourni `pl
 Le créateur de liaison configure ADB **forward** (accès PC à un service du casque) ou **reverse** (accès casque à un service du PC). La connexion utilise `--no-rebind` pour préserver un mapping existant ; la déconnexion retire le mapping correspondant. Un tunnel actif confirme le mapping ADB, pas une réponse du protocole applicatif. L'application compagnon doit implémenter ce service.
 
 L'API 1 valide package/ID, ports 1–65535, fichiers jusqu'à 128 Kio, jusqu'à 32 actions et délais de 100–300 000 ms. Les substitutions `{package}`, `{local_port}` et `{remote_port}` sont disponibles. Ce format n'est pas une ABI de DLL native. Consultez les actions et schémas découverts par [MCP/SDK](doc:automation#operations) pour automatiser un plugin.
+
+Dans une copie portable autonome, les manifestes et profils personnels utilisent `UserData/plugins` et `UserData/plugin-settings` à la place du profil AppData installé. Ces dossiers restent avec le portable pendant ses mises à jour et déplacements.

@@ -4,7 +4,7 @@ title: Appearance and log retention
 description: Set ADB, themes, density, language and the local log budget.
 section: Preferences
 order: 80
-revision: 1
+revision: 3
 ---
 
 ## Adjust the workspace {#appearance}
@@ -29,4 +29,8 @@ Choose a budget that fits the PC and session duration. Export useful filtered lo
 
 User settings live under `%LOCALAPPDATA%/CyVR/QuestDev`, separately from the application installation. Plugin profiles are saved explicitly; file-pane and preparation preferences are remembered, while the transfer list itself lasts only for the session.
 
+Managed installations store appearance and AI preferences in the `config` subfolder; known legacy preferences are copied once without overwriting existing files. Personal plugins and captures retain their original locations.
+
 Use [Updates](doc:updates#download) for release channels and installation. Provider connection and action policy are in [AI assistant](doc:assistant#connect). Keep the full application directory when moving a portable distribution so its runtime, plugins and local manual remain available.
+
+The official autonomous portable stores these preferences in `UserData/config` and personal data in `UserData` beside its executable. Move the whole closed folder; each copy remains independent.

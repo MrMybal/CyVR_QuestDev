@@ -53,7 +53,7 @@ def load_content():
         for suffix in ('alt', 'caption'):
             if f'shot.{name}.{suffix}' not in data['en']:
                 raise ValueError('Missing image translation: ' + name)
-    version = (ROOT / 'VERSION').read_text(encoding='ascii').strip()
+    version = data.get('releaseVersion', (ROOT / 'VERSION').read_text(encoding='ascii').strip())
     if not re.fullmatch(r'\d+\.\d+\.\d+-alpha\.\d+', version):
         raise ValueError('Review the showcase status before changing release channel')
     for language in ('en', 'fr'):
@@ -200,9 +200,9 @@ def build(output):
     for name in ('THIRD_PARTY.md',):
         write(name, (ROOT / name).read_bytes())
     for folder in ('licenses', 'LICENCES'):
-        for path in (ROOT / folder).iterdir():
+        for path in sorted((ROOT / folder).rglob('*')):
             if path.is_file():
-                write(folder + '/' + path.name, path.read_bytes())
+                write(folder + '/' + path.relative_to(ROOT / folder).as_posix(), path.read_bytes())
     # Every emitted HTML reference is checked, including anchors, under a subpath.
     documents = {}
     for name in files:

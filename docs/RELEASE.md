@@ -1,34 +1,40 @@
-# Archives Alpha Windows
+# Distributions Windows avec CyInstaller
 
-La release `v0.9.0-alpha.1` propose un **installateur Windows x64** et une archive portable avec l’exécutable, les plugins, le moteur de mirroring scrcpy, les guides, les licences et un **Python 3.13.17 embarqué**. L’installateur crée les raccourcis et la désinstallation pour le compte Windows courant ; le ZIP s’extrait entièrement pour lancer `CyVR_QuestDev.exe`. ADB et les CLI des fournisseurs IA restent des outils externes. Le runtime embarqué ne remplace pas les installations Python de la machine. Voir [INSTALLATION.md](INSTALLATION.md).
+Version : `0.10.0-alpha.2`. Windows x64 / Win32 / DirectX 11 uniquement ; le projet ne fournit pas de compilation Linux. Tout est compilé/testé localement, sans GitHub Actions. Identité Git : configuration habituelle MrMybal avec adresse noreply, sans co-auteur IA.
 
-L’archive **Source** comprend le projet et les sources CyUI / Dear ImGui nécessaires à la recompilation, ainsi que les archives sources scrcpy, FFmpeg, SDL, libusb et dav1d. `SOURCE-SHA256.json` identifie tous ses fichiers. Les archives ont des empreintes dans `SHA256SUMS.txt`. Les limites des fonctionnalités Alpha sont décrites dans [VALIDATION.md](VALIDATION.md).
+## Préparer et vérifier le moteur
 
-Pour l’architecture modulaire, reconstruire avec le commit CyUI épinglé et conserver `UI-BUILD.json`. Le packager inclut également TextEditor, Lexilla, les en-têtes Scintilla, les données générées et leurs notices. Il vérifie le SHA-256 de l’exécutable reconstruit. Voir [CYUI_MIGRATION.md](CYUI_MIGRATION.md).
+La release amont v0.1.0 de CyInstaller est épinglée à `410d520f2f7298f61f8046b27d1e7ce0f338a37a`. Vérifier le ZIP téléchargé contre son digest GitHub et SHA256SUMS avant extraction/exécution. `.cyinstaller/engine.lock.json` fixe aussi les empreintes CLI/UI et du client C++17. Le dépôt amont peut rester privé : aucun identifiant ne doit entrer dans le produit. Importer le moteur vérifié avec `python tools/setup_cyinstaller.py --source <dossier-vérifié>`.
 
-Les sources actuelles ajoutent le manuel CyDoc EN/FR et l’aide contextuelle F1. Installer Node.js 22+ pour la génération ; `tools/build.py` et le packager appellent `tools/documentation.py` avec le compilateur épinglé dans `.CyDocBuild/`. Le dossier généré `Documentation/` entier est copié dans les archives Windows et Source, puis dans l’installateur. Il contient les scripts, images, données et licences nécessaires à la lecture locale, sans runtime Node.js. Les binaires 0.9.0 déjà publiés précèdent cet ajout. Voir les [instructions de maintenance](../.CyDocBuild/README.md).
+## Compiler et produire
 
-Les versions 0.7+ proposent aussi [la mise à jour depuis l’application](UPDATES.md).
-
-## Produire les archives
-
-Depuis un arbre de sources vérifié, installer les prérequis du [README](../README.md), puis :
+Installer les prérequis du README, dont Node.js 22+ pour CyDoc, les roues Python verrouillées et les sources de mirroring correspondantes.
 
 ```powershell
-python tools/build.py --clean --test
+python tools/build.py --test --build-dir build/windows
 python tools/setup_mirroring.py
-runtime/python/Scripts/python.exe -m pip download --only-binary=:all: --platform win_amd64 --python-version 3.13 --implementation cp --abi cp313 --find-links runtime/wheels -r runtime/requirements.lock --dest build/release-cache/wheels
-python tools/package_release.py --output build/releases/v0.9.0-alpha.1 --cyui ../CyUI
-python tools/setup_installer.py
-python tools/build_installer.py --product build/releases/v0.9.0-alpha.1/CyVR_QuestDev-0.9.0-alpha.1-Windows-x64 --output build/releases/v0.9.0-alpha.1
+python tools/package_release.py --output build/releases/staging --cyui <sources-CyUI-épinglées> --build-dir build/windows
+python tools/build_installer.py --product build/releases/staging/CyVR_QuestDev-0.10.0-alpha.2-Windows-x64 --output build/releases/v0.10.0-alpha.2
 ```
 
-Le script récupère le Python embarqué officiel s’il manque au cache et vérifie son SHA-256 épinglé depuis le manifeste Python.org. Les versions des dépendances sont celles de `runtime/requirements.lock`. Les roues sont extraites dans un runtime isolé, sans réutiliser l’environnement virtuel local. Un nouveau dossier de sortie est requis à chaque tentative ; les paquets précédents sont préservés.
+Le manifeste impose `signing: {"mode":"github"}`. Ne générer aucune clé et ne passer aucun `--key`. Le builder retire aussi les variables d’environnement de signature. La vérification utilise le dépôt GitHub configuré, HTTPS et SHA-256 ; aucune signature cryptographique ni signature Authenticode n’est annoncée.
 
-`setup_installer.py` récupère Inno Setup 6.7.4 depuis sa release officielle, vérifie le SHA-256 épinglé et la signature Authenticode Pyrsys B.V., puis prépare le compilateur en mode portable sous `build/toolchain`, sans enregistrer Inno Setup sur la machine. `build_installer.py` peut aussi recevoir `--iscc <ISCC.exe>`. Il refuse un contenu Windows altéré, une version différente ou un inventaire de désinstallation incohérent, compile `installer/questdev.iss`, puis inclut l’EXE dans `SHA256SUMS.txt`. La recette est présente dans l’archive Source. Le binaire Setup est livré sans signature de code Cyberalien.
+Le builder assemble dans un dossier temporaire système court, vérifie les empreintes générées puis copie les assets complets vers la destination. Le staging peut lui aussi être placé dans un nouveau dossier temporaire pour réduire les écritures de petits fichiers sur le volume du projet. Aucun chemin propre à une machine n’est requis.
 
-Pour la vérification d’installation, compiler dans un autre dossier avec `--test` : cette variante possède son propre identifiant Windows et ses propres raccourcis. Exécuter ensuite `python tools/verify_installer.py --setup <Setup-de-test.exe> --product <dossier-Windows> --output <nouveau-dossier>`. Ce contrôle installe, réinstalle, lance l’app avec ses services, applique une mise à jour et une restauration, puis désinstalle en conservant les données fictives personnelles.
+Le staging contient le vrai binaire reconstruit, Python, Core/MCP, plugins, scrcpy, manuel EN/FR et notices. Il ne contient pas de `_cyinstall/` fabriqué à la main. Le moteur `release` produit le setup `.exe` hors ligne, le payload installé, le portable complet `-portable.zip`, son `-portable-payload.zip`, `cyinstall-win-x64.zip`, `cyinstaller.json`, `update.json` et SHA256SUMS. Ajouter l’archive Source exacte puis compléter les empreintes. Ne publier ni rapports privés, ni clé, ni inventaire Inno, ni ancien updater.
 
-Avant publication, vérifier le démarrage depuis une extraction dans un autre dossier, le runtime Core/MCP embarqué, les imports natifs Windows, les tests et les contenus réels des archives. Publier la version comme **préversion Alpha**, avec son code source correspondant et ses licences.
+Le setup graphique accepte `--silent --dir <dossier-vide> --log <fichier>` pour les essais locaux ; les options JSON appartiennent à la CLI. Les portables ont un moteur/reçu propres et conservent tout `UserData`. Le ZIP brut du staging est un intermédiaire de build, pas le portable public. Pour une prochaine release gérée, fournir `--previous <update.json-public-précédent>` et aligner version, changelog, binaire, tag et métadonnées.
 
-`python tools/verify_release.py <archive-Windows.zip> --output <nouveau-dossier>` vérifie une extraction déplacée, avec un PATH réduit, un profil local isolé et ADB simulé : démarrage de l’app, rendu, Core/SDK, 38 outils MCP, lecture/export CSV et fermeture.
+## Migration et tests
+
+Voir [.cyinstaller/README.md](../.cyinstaller/README.md), `tools/verify_cyinstaller.py`, `tools/verify_cyinstaller_portable.py`, `tools/verify_release.py` et [VALIDATION.md](VALIDATION.md). Utiliser deux vrais exécutables compilés 1.0.0/1.1.0 et de nouveaux dossiers de test sous `build/`. Vérifier installation, refus de destination occupée, intégrité, fermeture/relais/relance, confirmation, récupération, rollback et données conservées. Deux portables déplacés doivent rester indépendants l’un de l’autre et d’une installation classique.
+
+Toutes les anciennes releases publiques jusqu’à 0.9 précèdent CyInstaller. Le prototype local Ed25519 0.10.0-alpha.1 n’est pas un prédécesseur compatible au mode GitHub : les copies ayant adopté cette confiance nécessitent la migration manuelle conservatrice décrite dans le manuel, sans réécriture des reçus.
+
+`--system-temp` conserve les fixtures sur le volume temporaire système et écrit leur emplacement dans le `fixture.json` du dossier de rapport. Pour un hôte chargé, `tools/build.py --test --test-timeout-scale 10` adapte uniquement les délais des fixtures. `tools/verify_cyinstaller_distribution.py --release <release> --output build/<nouveau-rapport> --system-temp --portable-sdk` installe le vrai setup, confirme le démarrage, vérifie la conservation des données et teste Python embarqué, SDK et les 38 outils MCP du portable final. Les tests utilisent exclusivement ADB simulé.
+
+## Publier sans Actions
+
+Examiner les workflows avant chaque push/tag/publication. Utiliser `[skip ci]` ; si nécessaire, désactiver temporairement uniquement le workflow de ce dépôt qui serait déclenché et restaurer exactement son état initial après vérification. Ne déclencher ni workflow de build, ni signature, ni déploiement Pages.
+
+Passer Gitleaks sur les changements, l’historique et les contenus extraits, puis committer. Le Source doit correspondre au commit et au binaire publiés ; archiver CyUI et les sources LGPL de mirroring avec leurs notices. Pousser le commit et le tag, créer une release Alpha avec tous les assets, comparer leurs digests GitHub aux SHA-256 locaux et vérifier les métadonnées. Conserver la visibilité du dépôt. Retirer les anciennes releases expressément autorisées seulement après vérification complète ; ne pas supprimer leurs tags ni l’historique Git.

@@ -56,12 +56,11 @@ std::wstring folderDialog() {
 }
 std::string metricsCommand(const std::string& action){return "am broadcast -n com.oculus.ovrmonitormetricsservice/.SettingsBroadcastReceiver -a com.oculus.ovrmonitormetricsservice."+action;}
 std::filesystem::path settingsPath() {
-    wchar_t local[32768]{};GetEnvironmentVariableW(L"LOCALAPPDATA",local,32768);
-    auto dir=std::filesystem::path(local)/L"CyVR/QuestDev";std::error_code ec;std::filesystem::create_directories(dir,ec);return dir/L"settings.ini";
+    auto dir=configurationRoot();std::error_code ec;std::filesystem::create_directories(dir,ec);return dir/L"settings.ini";
 }
 bool isFile(const std::wstring& path) { std::error_code ec;return std::filesystem::is_regular_file(path,ec); }
 std::filesystem::path appRoot(){wchar_t path[32768]{};GetModuleFileNameW(nullptr,path,32768);return std::filesystem::path(path).parent_path();}
-std::filesystem::path userRoot(){return settingsPath().parent_path();}
+std::filesystem::path userRoot(){return applicationDataRoot();}
 std::filesystem::path productRoot(){auto p=appRoot();for(int i=0;i<4;++i){if(isFile((p/L"assistant/service.py").wstring()))return p;p=p.parent_path();}return appRoot();}
 void openLocal(const std::filesystem::path& path){ShellExecuteW(nullptr,L"open",path.c_str(),nullptr,nullptr,SW_SHOWNORMAL);}
 std::string shortName(const std::string& name) {
@@ -157,14 +156,8 @@ struct App::Impl {
     std::map<uint64_t,std::string> nativeJobs;
     std::map<uint64_t,Json> nativeOutputs;
     std::chrono::steady_clock::time_point nextContext{};
-    std::unique_ptr<AssistantBridge> updateBridge;
-    Json updateState={{"phase","idle"},{"busy",false},{"current",AppVersion},{"status","Recherchez les nouvelles versions sur GitHub."},{"prefs",{{"channel","alpha"},{"autoCheck",false},{"useGit",true}}}};
-    std::array<char,2049> updateToken{};
-    bool updateAutoChecked{};
-    bool updateWorkerReady{};
-    HANDLE updateInstaller{};
-    std::filesystem::path updateReady;
-    std::chrono::steady_clock::time_point updateLaunchTime{};
+    bool updateRollbackHandedOff{};
+    std::string updateNotified;
 
     explicit Impl(Options o) : options(std::move(o)),adb(options.adb.empty()?findAdb():options.adb),page(options.page),compare(options.compare) {
         registerUiTranslations();
@@ -197,7 +190,7 @@ struct App::Impl {
         if(!options.metricsCsv.empty())metrics->capture().request("open_csv",options.metricsCsv);
         for(size_t i=0;i<plugins.size();++i)if(plugins[i].id==options.plugin)selectedPlugin=int(i);
         assistant=std::make_unique<AssistantBridge>();
-        if(!options.demo){std::ifstream profile(userRoot()/L"ai-profile.json");Json j;try{profile>>j;provider=std::clamp(j.value("provider",0),0,6);auto copy=[&](auto& field,const char* key){strncpy_s(field.data(),field.size(),j.value(key,std::string()).c_str(),_TRUNCATE);};copy(aiModel,"model");copy(aiEndpoint,"endpoint");copy(aiKeyEnv,"api_key_env");copy(aiExecutable,"executable");}catch(...){} }
+        if(!options.demo){std::ifstream profile(settingsPath().parent_path()/L"ai-profile.json");Json j;try{profile>>j;provider=std::clamp(j.value("provider",0),0,6);auto copy=[&](auto& field,const char* key){strncpy_s(field.data(),field.size(),j.value(key,std::string()).c_str(),_TRUNCATE);};copy(aiModel,"model");copy(aiEndpoint,"endpoint");copy(aiKeyEnv,"api_key_env");copy(aiExecutable,"executable");}catch(...){} }
         if(options.demo){seedDemo();if(options.filesQueue)files->seedQueueDemo();}
         else if(isFile((productRoot()/L"runtime/python/Scripts/python.exe").wstring()))startAssistant();
         if(options.updatesSettings)settingsSection=1;
@@ -210,9 +203,11 @@ struct App::Impl {
             tasks[9001]={9001,"ADB · synthetic output","Quest_3\n{\"simulated\": true}\nNo device command was executed.\n","demo",true,true,0,{}};taskOrder.push_back(9001);selectedTask=9001;
         }
         view.rawMode=second.rawMode=options.logRaw;view.sort=second.sort={{LogColumn(options.logSort),options.logDescending}};
-        if(!options.demo){updateBridge=std::make_unique<AssistantBridge>();std::string error;if(!updateBridge->start((productRoot()/L"runtime/python/Scripts/python.exe").wstring(),(productRoot()/L"updater/service.py").wstring(),(userRoot()/L"updates").wstring(),error))updateState["error"]="Le runtime de mise à jour n’est pas disponible. Utilisez une archive portable complète.";}
+        if(!options.updates)options.updates=std::make_shared<Updates>(appRoot(),options.demo);
+        if(!options.updatedFrom.empty())cyui::notify((cyui::tr("Updated from ")+options.updatedFrom).c_str(),cyui::Tone::success,8);
     }
-    ~Impl(){if(updateBridge)updateBridge->stop();if(updateInstaller)CloseHandle(updateInstaller);SecureZeroMemory(updateToken.data(),updateToken.size());videoMirror.reset();metrics.reset();backend.reset();files.reset();if(assistant)assistant->stop();}
+    ~Impl(){videoMirror.reset();metrics.reset();backend.reset();files.reset();if(assistant)assistant->stop();}
+
     void saveSettings() {
         if(options.demo)return;
         std::ofstream out(settingsPath());out<<"theme="<<cyui::currentThemeKey()<<"\nadb="<<narrow(adb)<<"\n";
@@ -344,7 +339,7 @@ struct App::Impl {
         Json context={{"application","CyVR QuestDev"},{"version",CoreVersion},{"session",session},{"selectedDevice",serial},{"online",online},{"capturing",capturing},{"page",page},{"selectedPackage",view.package},{"devices",Json::array()},{"applications",Json::array()},{"plugins",Json::array()},{"recentLogs",Json::array()},{"deviceInfo",deviceInfo}};
         context["pages"]={{"console",0},{"applications",1},{"settings",2},{"device",3},{"adb",4},{"plugins",5},{"assistant",6},{"files",7},{"metrics",8}};
         context["metrics"]=metrics->describe();
-        context["updates"]={{"current",AppVersion},{"phase",updateState.value("phase",std::string("idle"))},{"available",updateState.contains("release")&&!updateState["release"].is_null()?updateState["release"].value("version",std::string()):std::string()},{"usage","Settings > Mises à jour GitHub. Authentication, download and installation are native UI actions."}};
+        context["updates"]=options.updates->state();context["updates"]["current"]=AppVersion;context["updates"]["usage"]="Settings > CyInstaller updates. Installation is delegated to the installed CyInstaller window.";
         context["mirroring"]=videoMirror->describe();
         context["mirroringUsage"]="Device > Mirroring vidéo / audio starts real H.264 video in a native window. F11 toggles fullscreen. mirror_start/stop device actions await first texture / graceful shutdown. Optional mirror settings: maxSize, maxFps, bitRateMbps, audio=off|duplicate|output, fullscreen. Audio duplication keeps headset playback on Android 13+, but apps may opt out. Native UI can record MKV during the session. Stop on device change/disconnect/app shutdown. Does not start apps, change Wi-Fi mode or kill the shared ADB server.";
         context["metricsUsage"]="Metrics page: open OVR CSV, select columns, shared time zoom/pan/cursor. Refresh reports with metrics_action to discover remote paths; read_metrics returns bounded samples (missing=null), seconds from first CSV timestamp. record_metrics waits for CSV collection/restoration, needs a running VR app, and may return filesSaved=0. Follow cadence depends on OVR file writes. Export Core recordings before FinishTask. UI recordings persist on PC.";
@@ -778,7 +773,7 @@ struct App::Impl {
     }
     void contextSidebar() {
         if(page==0){applicationList();return;}
-        auto item=[&](const char* icon,const char* label,int& selected,int n){if(cyui::sidebarItem(icon,label,selected==n))selected=n;};
+        auto item=[&](const char* icon,const char* label,int& selected,int n){if(cyui::sidebarItem(icon,cyui::trLabel(label).c_str(),selected==n))selected=n;};
         if(page==1){
             size_t userCount=0,systemCount=0,activeCount=0;for(const auto& p:packages){if(p.system)++systemCount;else ++userCount;if(counts[p.name].processes)++activeCount;}
             auto category=[&](const char* icon,const char* name,int value,size_t count){auto badge=std::to_string(count);if(cyui::sidebarItem(icon,name,applicationCategory==value,badge.c_str()))applicationCategory=value;};
@@ -798,7 +793,7 @@ struct App::Impl {
             cyui::overline(cyui::tr("PLUGINS").c_str());cyui::space(10);if(cyui::button(cyui::trLabel("Créer un plugin").c_str(),cyui::Variant::secondary,ImVec2(-1,0)))newPlugin=true;if(cyui::button(cyui::trLabel("Recharger").c_str(),cyui::Variant::secondary,ImVec2(-1,0)))reloadPlugins();if(cyui::ghostButton(cyui::trLabel("Ouvrir le dossier utilisateur").c_str())){auto dir=userRoot()/L"plugins";std::filesystem::create_directories(dir);openLocal(dir);}cyui::divider();
             for(size_t i=0;i<plugins.size();++i){auto& p=plugins[i];ImGui::PushID(int(i));if(cyui::sidebarItem(cyui::icon::library,p.name.empty()?p.path.filename().string().c_str():p.name.c_str(),selectedPlugin==int(i),!p.error.empty()?"!":configurablePlugin(p)?"HUD":"ADB"))selectedPlugin=int(i);ImGui::PopID();}
         }else if(page==2){
-            cyui::overline(cyui::tr("RÉGLAGES").c_str());cyui::space(10);item(cyui::icon::settings,"General",settingsSection,0);item(cyui::icon::document,"Log limits",settingsSection,2);item(cyui::icon::download,"GitHub updates",settingsSection,1);cyui::divider();if(cyui::sidebarItem(cyui::icon::code,cyui::trLabel("MCP / SDK et IA").c_str(),false))page=6;cyui::textFaint("CyUI · Dear ImGui\nCyToolsCore · MIT");
+            cyui::overline(cyui::tr("RÉGLAGES").c_str());cyui::space(10);item(cyui::icon::settings,"General",settingsSection,0);item(cyui::icon::document,"Log limits",settingsSection,2);item(cyui::icon::download,"CyInstaller updates",settingsSection,1);cyui::divider();if(cyui::sidebarItem(cyui::icon::code,cyui::trLabel("MCP / SDK et IA").c_str(),false))page=6;cyui::textFaint("CyUI · Dear ImGui\nCyToolsCore · MIT");
         }else if(page==8){metrics->sidebar();
         }else if(page==7){
             files->sidebar(packages,view.package);
@@ -992,7 +987,7 @@ struct App::Impl {
             {cyui::ScopedDisabled disabled(!assistantReady||assistantBusy||options.demo);if(cyui::button(cyui::trLabel("Connect / apply profile").c_str())){
                 const char* ids[]={"codex","claude-code","ollama","openrouter","anthropic","opencode","antigravity"};Json config={{"connector",ids[provider]},{"model",aiModel.data()},{"endpoint",aiEndpoint.data()},{"executable",aiExecutable.data()},{"api_key_env",aiKeyEnv.data()}};
                 assistant->send({{"type","connect"},{"config",config},{"apiKey",aiKey.data()}});SecureZeroMemory(aiKey.data(),aiKey.size());assistantConnected=false;assistantBusy=true;
-                Json profile={{"provider",provider},{"model",aiModel.data()},{"endpoint",aiEndpoint.data()},{"executable",aiExecutable.data()},{"api_key_env",aiKeyEnv.data()}};std::ofstream out(userRoot()/L"ai-profile.json");out<<profile.dump(2);appendChat("System","Connecting to the selected provider…");
+                Json profile={{"provider",provider},{"model",aiModel.data()},{"endpoint",aiEndpoint.data()},{"executable",aiExecutable.data()},{"api_key_env",aiKeyEnv.data()}};std::ofstream out(settingsPath().parent_path()/L"ai-profile.json");out<<profile.dump(2);appendChat("System","Connecting to the selected provider…");
             }}
             cyui::textFaint("Codex : outils QuestDev natifs. Autres fournisseurs : discussion avec contexte ; contrôle externe par MCP.");
         }
@@ -1012,70 +1007,48 @@ struct App::Impl {
         ImGui::SameLine();if(assistantBusy&&cyui::button(cyui::trLabel("Stop").c_str()))assistant->send({{"type","cancel"}});
         ImGui::SameLine();if(cyui::button(cyui::trLabel("Export conversation…").c_str())){auto path=fileDialog(true,L"Texte\0*.txt\0\0",L"txt",L"questdev-conversation.txt");if(!path.empty()){std::ofstream out(path,std::ios::binary);for(const auto& line:chat)out<<line.role<<"\n"<<line.content<<"\n\n";}}
     }
-    void launchUpdate(const Json& value) {
-        auto plan=std::filesystem::path(widen(value.at("plan").get<std::string>()));auto python=std::filesystem::path(widen(value.at("python").get<std::string>()));auto script=std::filesystem::path(widen(value.at("script").get<std::string>()));auto ready=std::filesystem::path(widen(value.at("ready").get<std::string>()));
-        auto base=std::filesystem::weakly_canonical(userRoot()/L"updates/jobs");auto relative=plan.lexically_relative(base);
-        if(!plan.is_absolute()||relative.empty()||*relative.begin()==L".."||plan.filename()!=L"plan.json"||python!=plan.parent_path()/L"bootstrap/python.exe"||script!=plan.parent_path()/L"bootstrap/apply.py"||ready!=plan.parent_path()/L"ready.json")throw std::runtime_error("Préparation de mise à jour invalide.");
-        auto quote=[](const std::wstring& text){std::wstring out=L"\"";size_t n=0;for(auto c:text){if(c==L'\\'){++n;continue;}out.append(c==L'"'?2*n+1:n,L'\\');out+=c;n=0;}out.append(n*2,L'\\');return out+L'"';};
-        auto updateCommand=quote(python.wstring())+L" -I -S "+quote(script.wstring())+L" --plan "+quote(plan.wstring());STARTUPINFOW startup{};startup.cb=sizeof(startup);PROCESS_INFORMATION process{};
-        if(!CreateProcessW(python.c_str(),updateCommand.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,python.parent_path().c_str(),&startup,&process))throw std::runtime_error("L’installateur n’a pas pu démarrer.");
-        CloseHandle(process.hThread);updateInstaller=process.hProcess;updateReady=ready;updateLaunchTime=std::chrono::steady_clock::now();
-    }
     void tickUpdates() {
-        if(updateBridge)for(auto& event:updateBridge->poll())if(event.value("type",std::string())=="update_state"){
-            event.erase("type");updateState.update(event);
-            if(event.contains("current")&&event.contains("prefs"))updateWorkerReady=true;
-            if(event.value("phase",std::string())=="available"&&event.contains("release")&&!event["release"].is_null()){auto text="Version "+event["release"].value("version",std::string())+" disponible · Réglages > Mises à jour GitHub";cyui::notify(text.c_str(),cyui::Tone::info,6);}
-            if(event.contains("prepared")){try{launchUpdate(event.at("prepared"));}catch(const std::exception& e){updateState["error"]=e.what();updateState["busy"]=false;}updateState.erase("prepared");}
-            if(!updateAutoChecked&&event.contains("prefs")){updateAutoChecked=true;if(event.at("prefs").value("autoCheck",false))updateBridge->send({{"type","check"}});}
+        auto state=options.updates->state();
+        if(state.value("rollbackSuggested",false)&&!updateRollbackHandedOff&&!state.value("busy",false)){
+            updateRollbackHandedOff=true;
+            if(options.updates->openWindow(true))PostMessageW(static_cast<HWND>(options.windowHandle),WM_CLOSE,0,0);
         }
-        if(updateInstaller){
-            bool finished=false,accepted=false;
-            try{if(std::filesystem::is_regular_file(updateReady)&&std::filesystem::file_size(updateReady)<4096){std::ifstream input(updateReady);Json result;input>>result;if(result.value("ok",false)){accepted=true;PostMessageW(static_cast<HWND>(options.windowHandle),WM_CLOSE,0,0);}else{updateState["error"]=result.value("error",std::string("L’installation a été annulée."));updateState["busy"]=false;}finished=true;}}
-            catch(...){updateState["error"]="Réponse de l’installateur invalide.";updateState["busy"]=false;finished=true;}
-            if(!finished&&(WaitForSingleObject(updateInstaller,0)==WAIT_OBJECT_0||std::chrono::steady_clock::now()-updateLaunchTime>std::chrono::seconds(15))){updateState["error"]="L’installateur n’a pas confirmé son démarrage. L’application reste ouverte.";updateState["busy"]=false;finished=true;}
-            if(finished){if(!accepted&&WaitForSingleObject(updateInstaller,0)==WAIT_TIMEOUT){TerminateProcess(updateInstaller,1);WaitForSingleObject(updateInstaller,2000);}CloseHandle(updateInstaller);updateInstaller=nullptr;}
-        }
-    }
-    void updateAction(const char* kind) {
-        if(!updateBridge||!updateBridge->running())return;
-        Json message={{"type",kind}};
-        if(std::string(kind)=="install"||std::string(kind)=="rollback"){if(files->busy()){cyui::notify("Terminez ou annulez la liste de transferts avant la mise à jour.",cyui::Tone::warning);return;}FILETIME created{},exited{},kernel{},user{};GetProcessTimes(GetCurrentProcess(),&created,&exited,&kernel,&user);message["target"]=appRoot().u8string();message["parentPid"]=GetCurrentProcessId();message["parentCreated"]=(uint64_t(created.dwHighDateTime)<<32)|created.dwLowDateTime;}
-        updateBridge->send(message);if(std::string(kind)!="cancel")updateState["busy"]=true;
+        auto result=state.value("result",Json::object());auto available=result.value("latest_version",std::string());
+        if((result.value("code",0)==100||result.value("code",0)==102)&&available!=updateNotified){updateNotified=available;cyui::notify((cyui::tr("Update available: ")+available).c_str(),cyui::Tone::info,6);}
     }
     void updatesPage() {
-        cyui::panelHeader(cyui::tr("GitHub updates").c_str(),cyui::tr("Téléchargement vérifié, sauvegarde de la version actuelle et redémarrage.").c_str());cyui::space(10);
-        bool busy=updateState.value("busy",false),available=updateState.contains("release")&&!updateState["release"].is_null(),downloaded=updateState.value("downloaded",false);auto prefs=updateState.value("prefs",Json::object());
-        if(cyui::beginCard("##updates",cyui::tr("CYVR QUESTDEV").c_str())){
-            cyui::heading((std::string("Version ")+AppVersion).c_str(),2);cyui::textDim("Source : MrMybal / CyVR_QuestDev · Windows x64");
-            {cyui::ScopedDisabled disabled(busy||options.demo||!updateBridge||!updateBridge->running());
-                int channel=prefs.value("channel",std::string("alpha"))=="stable"?0:1;bool automatic=prefs.value("autoCheck",false),git=prefs.value("useGit",true);bool changed=false;
-                if(cyui::beginProperties("##updatePrefs",210)){const char* channels[]={"Versions stables","Alpha et préversions"};cyui::property(cyui::tr("Canal de mise à jour").c_str());if(cyui::combo("##updateChannel",&channel,channels,2,-1))changed=true;
-                    cyui::property(cyui::tr("Rechercher au démarrage").c_str());if(cyui::toggleSwitch("##updateAutomatic",&automatic))changed=true;
-                    cyui::property(cyui::tr("Connexion Git existante").c_str());if(cyui::toggleSwitch("##updateGit",&git))changed=true;cyui::endProperties();}
-                if(changed)updateBridge->send({{"type","preferences"},{"values",{{"channel",channel?"alpha":"stable"},{"autoCheck",automatic},{"useGit",git}}}});
-                if(cyui::button(cyui::trLabel("Rechercher une mise à jour").c_str()))updateAction("check");
+        auto state=options.updates->state();auto result=state.value("result",Json::object());
+        bool managed=state.value("managed",false),busy=state.value("busy",false);
+        cyui::panelHeader(cyui::tr("CyInstaller updates").c_str(),cyui::tr("GitHub releases, HTTPS and SHA-256 checks are handled by CyInstaller.").c_str());cyui::space(10);
+        if(cyui::beginCard("##updates",cyui::tr("CyVR QuestDev").c_str())){
+            cyui::heading((std::string("Version ")+AppVersion).c_str(),2);cyui::textDim("MrMybal / CyVR_QuestDev · Windows x64 · CyInstaller 0.1.0");
+            if(!managed){
+                auto development=state.value("phase",std::string())=="development";
+                cyui::callout(cyui::Tone::info,cyui::tr(development?"Development build: automatic updates are disabled.":"Use the official offline setup or extract the complete autonomous portable archive in a new folder.").c_str());
+                ImGui::TextWrapped("%s",cyui::tr("Keep the previous installation until the new one works. Existing QuestDev preferences, plugins and captures keep their current location.").c_str());
+                if(cyui::button(cyui::trLabel("Open downloads").c_str()))ShellExecuteW(nullptr,L"open",L"https://github.com/MrMybal/CyVR_QuestDev/releases",nullptr,nullptr,SW_SHOWNORMAL);
+            }else{
+                if(state.value("portable",false))cyui::textDim("%s",cyui::tr("Autonomous portable: settings and personal files stay in UserData beside this copy.").c_str());
+                {cyui::ScopedDisabled disabled(busy||state.value("windowOpen",false)||options.demo);
+                    int channel=state.value("channel",std::string("beta"))=="stable"?0:1;bool automatic=state.value("auto_check",true);
+                    if(cyui::beginProperties("##updatePrefs",210)){
+                        const char* channels[]={"Stable","Beta / Alpha"};cyui::property(cyui::tr("Update channel").c_str());
+                        if(cyui::combo("##updateChannel",&channel,channels,2,-1))options.updates->request({"config","set","channel",channel?"beta":"stable"});
+                        cyui::property(cyui::tr("Check at startup").c_str());if(cyui::toggleSwitch("##updateAutomatic",&automatic))options.updates->request({"config","set","auto_check",automatic?"true":"false"});cyui::endProperties();
+                    }
+                    if(cyui::button(cyui::trLabel("Check for updates").c_str()))options.updates->request({"check"});
+                    ImGui::SameLine();if(cyui::primaryButton(cyui::trLabel("Open CyInstaller").c_str())){
+                        bool recovery=state.value("rollbackSuggested",false);
+                        if(options.updates->openWindow(recovery)&&recovery)PostMessageW(static_cast<HWND>(options.windowHandle),WM_CLOSE,0,0);
+                    }
+                }
+                if(busy)cyui::progressBar(-1.f,ImVec2(-1,0));
+                else if(result.value("offline",false))cyui::callout(cyui::Tone::warning,cyui::tr("Offline result: the engine is using its last verified cache.").c_str());
+                if(result.value("code",0)==100||result.value("code",0)==102)cyui::textDim("%s%s",cyui::tr("Update available: ").c_str(),result.value("latest_version",std::string()).c_str());
+                else if(result.value("status",std::string())=="up_to_date"&&!result.value("cached",false))cyui::textDim("%s",cyui::tr("Up to date on this channel.").c_str());
+                ImGui::TextWrapped("%s",cyui::tr("The update window can stay open while you work. Later keeps QuestDev running. Stop captures and transfers before accepting an update.").c_str());
             }
-            cyui::space(8);ImGui::TextWrapped("%s",updateState.value("status",std::string()).c_str());
-            if(busy){auto phase=updateState.value("phase",std::string());cyui::progressBar(phase=="downloading"?float(updateState.value("progress",0.0)):-1.0f,ImVec2(-1,0));if(phase=="checking"||phase=="downloading")if(cyui::ghostButton(cyui::trLabel("Cancel").c_str()))updateAction("cancel");}
-            if(available){auto release=updateState["release"];cyui::space(8);cyui::heading(("Disponible : "+release.value("version",std::string())).c_str(),3);cyui::textDim("%.1f Mo",release.value("size",0.0)/(1024*1024));
-                {cyui::ScopedDisabled disabled(busy||options.demo);if(!downloaded){if(cyui::primaryButton(cyui::trLabel("Télécharger et vérifier").c_str()))updateAction("download");}else{bool recording=videoMirror->state().active||recordTask||files->busy()||metrics->describe().value("recording",false);bool portable=isFile((appRoot()/L"RELEASE.json").wstring());{cyui::ScopedDisabled blocked(recording||!portable);if(cyui::primaryButton(cyui::trLabel("Installer et redémarrer").c_str()))updateAction("install");}if(recording)cyui::textFaint("Terminez les transferts et arrêtez les enregistrements / mirroring avant l’installation.");if(!portable)cyui::textFaint("Build de développement : installez une archive portable pour la mise à jour intégrée.");}}
-                if(ImGui::CollapsingHeader("Notes de version")){ImGui::PushTextWrapPos();ImGui::TextUnformatted(release.value("notes",std::string()).c_str());ImGui::PopTextWrapPos();}
-            }
-            if(!updateState.value("error",std::string()).empty())cyui::callout(cyui::Tone::error,updateState["error"].get<std::string>().c_str());
-        }cyui::endCard();cyui::space(10);
-        if(cyui::beginCard("##updateAuth",cyui::tr("ACCÈS AU DÉPÔT PRIVÉ").c_str())){
-            ImGui::TextWrapped("Le compte GitHub doit avoir accès au dépôt. Utilisez la connexion Git existante ou un jeton à accès fin limité à ce dépôt, avec Contents en lecture.");
-            cyui::textFaint("%s",updateState.value("savedCredential",false)?"Jeton conservé dans le Gestionnaire d’identifiants Windows.":"Aucun jeton spécifique enregistré dans Windows.");
-            {cyui::ScopedDisabled disabled(busy||options.demo||!updateBridge||!updateBridge->running());ImGui::SetNextItemWidth(-1);ImGui::InputTextWithHint("##updateToken","Jeton GitHub (masqué)",updateToken.data(),updateToken.size(),ImGuiInputTextFlags_Password);
-                if(cyui::button(cyui::trLabel("Enregistrer dans Windows").c_str())){updateBridge->send({{"type","save_token"},{"token",updateToken.data()}});SecureZeroMemory(updateToken.data(),updateToken.size());}ImGui::SameLine();if(cyui::ghostButton(cyui::trLabel("Oublier ce jeton").c_str()))updateBridge->send({{"type","forget_token"}});}
-            if(cyui::ghostButton(cyui::trLabel("Créer un jeton sur GitHub").c_str()))ShellExecuteW(nullptr,L"open",L"https://github.com/settings/personal-access-tokens/new",nullptr,nullptr,SW_SHOWNORMAL);
-        }cyui::endCard();cyui::space(10);
-        if(cyui::beginCard("##updateBackup",cyui::tr("VERSION PRÉCÉDENTE").c_str())){
-            if(files->busy())cyui::callout(cyui::Tone::warning,"Terminez ou annulez votre liste de transferts avant de redémarrer pour une mise à jour.");
-            ImGui::TextWrapped("La version actuelle est sauvegardée avant le remplacement. Les préférences utilisateur et les plugins personnels sont conservés. Si le nouveau démarrage échoue, la sauvegarde est restaurée.");
-            auto previous=updateState.value("previousVersion",std::string());if(!previous.empty()){cyui::textDim("Sauvegarde : %s",previous.c_str());{cyui::ScopedDisabled disabled(busy||options.demo||videoMirror->state().active||recordTask||files->busy()||metrics->describe().value("recording",false));if(cyui::button(cyui::trLabel("Restaurer et redémarrer").c_str()))updateAction("rollback");}}
-            if(cyui::ghostButton(cyui::trLabel("Ouvrir le dossier des mises à jour").c_str())){auto path=userRoot()/L"updates";std::filesystem::create_directories(path);openLocal(path);}
+            if(!state.value("error",std::string()).empty())cyui::callout(cyui::Tone::error,state["error"].get<std::string>().c_str());
         }cyui::endCard();
     }
     void logSettingsCard(){
@@ -1230,12 +1203,23 @@ struct App::Impl {
 App::App(Options options) : impl_(std::make_unique<Impl>(std::move(options))) {}
 App::~App() = default;
 void App::frame(){impl_->frame();}
-bool App::readyForUpdate()const{return impl_->options.demo||(impl_->assistantReady&&impl_->updateWorkerReady&&impl_->updateBridge&&impl_->updateBridge->running());}
+bool App::readyForUpdate()const{return impl_->options.demo||impl_->assistantReady;}
+bool App::canClose(){
+    auto& v=*impl_;
+    for(const auto& [id,task]:v.tasks)if(!task.done&&task.kind!="info"){
+        cyui::notify(cyui::tr("Wait for device operations or cancel them in ADB before closing QuestDev.").c_str(),cyui::Tone::warning,8);return false;
+    }
+    if(v.files->busy()||v.videoMirror->state().active||v.metrics->describe().value("recording",false)||v.assistantBusy||(v.recordTask&&v.tasks.count(v.recordTask)&&!v.tasks.at(v.recordTask).done)){
+        cyui::notify(cyui::tr("Stop recordings, mirroring, transfers and the current AI response before closing QuestDev.").c_str(),cyui::Tone::warning,8);return false;
+    }
+    v.saveSettings();return true;
+}
 std::string App::diagnostics() const {
     std::ostringstream out;out<<"demo="<<impl_->options.demo<<"\nonline="<<impl_->online<<"\ncapturing="<<impl_->capturing<<"\npackages="<<impl_->packages.size()<<"\nprocesses="<<impl_->store.processes().size()<<"\nlines="<<impl_->store.entries().size()<<"\nstatus="<<impl_->status<<"\n";
     for(const auto& [package,c]:impl_->counts)if(c.lines)out<<(package.empty()?"[system/unknown]":package)<<" lines="<<c.lines<<" errors="<<c.errors<<"\n";
     size_t selectedLines=0,foreign=0;for(const auto& e:impl_->store.entries()) {if(e.package==impl_->view.package)++selectedLines;}
     for(auto id:impl_->view.ids)if(auto* e=impl_->find(id))if(!impl_->view.package.empty() && impl_->view.package!="@system" && e->package!=impl_->view.package)++foreign;
+    out<<"updates="<<impl_->options.updates->state().dump()<<"\nupdated_from="<<impl_->options.updatedFrom<<"\n";
     out<<"locale="<<cyui::locale()<<"\ndensity="<<(cyui::density()==cyui::Density::compact?"compact":"comfortable")<<"\ndpi="<<cyui::dpi()<<"\nchat_messages="<<impl_->chat.size()<<"\nimage_loaded="<<(impl_->preview->texture()!=0)<<"\n";
     out<<"log_raw="<<impl_->view.rawMode<<"\nlog_follow="<<impl_->view.follow<<"\nraw_bytes="<<impl_->view.rawText.size()<<"\n";
     out<<"log_max_lines="<<impl_->store.capacity()<<"\nlog_max_bytes="<<impl_->store.byteLimit()<<"\nfile_workspace="<<impl_->files->describe().dump()<<"\n";

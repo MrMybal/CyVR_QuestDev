@@ -19,7 +19,7 @@ bool AssistantBridge::start(const std::wstring& python,const std::wstring& scrip
     SetHandleInformation(inWrite,HANDLE_FLAG_INHERIT,0);SetHandleInformation(outRead,HANDLE_FLAG_INHERIT,0);
     std::filesystem::create_directories(data,ec);auto log=std::filesystem::path(data)/L"runtime-errors.log";HANDLE stderrFile=CreateFileW(log.c_str(),FILE_APPEND_DATA,FILE_SHARE_READ|FILE_SHARE_WRITE,&sa,OPEN_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
     STARTUPINFOW si{};si.cb=sizeof(si);si.dwFlags=STARTF_USESTDHANDLES;si.hStdInput=inRead;si.hStdOutput=outWrite;si.hStdError=stderrFile;
-    PROCESS_INFORMATION pi{};auto cmd=argQuote(python)+L" -u "+argQuote(script)+L" --data-dir "+argQuote(data);
+    PROCESS_INFORMATION pi{};auto cmd=argQuote(python)+L" -B -u "+argQuote(script)+L" --data-dir "+argQuote(data);
     BOOL ok=CreateProcessW(python.c_str(),cmd.data(),nullptr,nullptr,TRUE,CREATE_NO_WINDOW|CREATE_SUSPENDED,nullptr,nullptr,&si,&pi);
     auto code=GetLastError();CloseHandle(inRead);CloseHandle(outWrite);if(stderrFile!=INVALID_HANDLE_VALUE)CloseHandle(stderrFile);
     if(!ok){CloseHandle(inWrite);CloseHandle(outRead);error="Démarrage du runtime impossible (Windows "+std::to_string(code)+").";return false;}

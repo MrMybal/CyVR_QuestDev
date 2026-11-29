@@ -1,35 +1,37 @@
 ---
 id: updates
-title: Update and restore
-description: Select a release channel, verify a download and restore the previous installation.
+title: Install, update and recover with CyInstaller
+description: Update installed and portable copies through GitHub Releases and preserve personal files.
 section: Preferences
 parent: settings
 order: 81
-revision: 1
+revision: 3
 ---
 
-## Find and download a release {#download}
+## Check for a release {#download}
 
-Open **Settings → GitHub updates**. Select **Alpha and prereleases** for Alpha versions; stable mode excludes prereleases. The newest compatible published version is chosen by its version number, without proposing a downgrade. Drafts and incompatible distributions are ignored. Checking at startup is optional and initially off; downloading remains explicit.
+Open **Settings → CyInstaller updates**. Both an installation and the official autonomous portable archive use their own `_cyinstall/` engine. Manual checks ignore the automatic interval; **Check at startup** respects the engine preference and 24-hour interval. **Beta / Alpha** includes prereleases; **Stable** selects stable versions.
 
-The repository is public, so release access does not require signing in, subject to GitHub request limits. **Existing Git connection** can reuse Git Credential Manager without an interactive background prompt. For authenticated access without Git, enter a fine-grained token limited to this repository with **Contents: read** in the masked field. It is kept in Windows Credential Manager. **Forget token** removes only QuestDev's entry, not Git or AI provider accounts.
+This release explicitly uses **GitHub verification mode**: the configured GitHub repository, HTTPS and SHA-256 integrity checks. It has no publisher signature, private signing key or GitHub authentication field. Do not describe these releases as cryptographically signed. Online checks and downloads require application assets accessible without authentication; no GitHub token is shipped.
 
-**Download and verify** retrieves the Windows x64 ZIP, checks its SHA-256 against GitHub metadata and `SHA256SUMS.txt`, then checks the extracted file manifest. API authorization is not forwarded to redirected file-download hosts. Downloads can be cancelled; an incomplete or rejected package is not installed.
+**Open CyInstaller** opens the local engine's update window. **Later** keeps QuestDev running. Stop active transfers, captures, mirroring and AI responses before accepting an update. QuestDev saves preferences on normal closure; the engine verifies files, closes the caller, applies the update and relaunches it. Errors remain errors, and offline cached results are labelled.
 
-```image
-{"id":"update-settings","src":"assets/github-updates.png","alt":"GitHub release channels and update actions in demonstration settings","controls":"minimal"}
-```
+## First migration and installation {#install}
 
-## Install and restart {#install}
+The first public CyInstaller distribution is **0.10.0-alpha.2**. Older 0.9 and earlier downloads used the previous installer/updater. Keep a backup and the old application until migration is verified.
 
-Finish or cancel file queues and stop captures, recording and mirroring before installing. **Install and restart** prepares the new installation beside the current folder. A separate updater waits for QuestDev to close normally, saves the old directory as a backup, replaces it, and waits for the new app to confirm that its UI and services started. If startup fails, it attempts to restore and relaunch the backup.
+For an installed copy, close the old app and run the official **win-x64-setup.exe** in a new empty directory. The default `%LOCALAPPDATA%/Programs/CyVR QuestDev-CyInstaller` is separate from the old program. Existing preferences stay under `%LOCALAPPDATA%/CyVR/QuestDev`; known appearance, layout and AI preferences are copied once into its `config` subfolder without overwriting targets or deleting originals. Personal plugins, plugin profiles, assistant data and `MetricsCaptures` retain their locations. Standard uninstall preserves personal data.
 
-Preferences in `%LOCALAPPDATA%/CyVR/QuestDev` remain. Additional personal files and user plugins in the app directory are preserved. If a shipped file was modified or a personal file conflicts with a new component, automatic installation is refused before replacement.
+For portable use, extract the complete **win-x64-portable.zip** into a separate writable folder, then run `CyVR_QuestDev.exe`. The archive already contains the engine and its real portable receipt; no setup or system registration is needed. Its configuration is `UserData/config`, assistant data is `UserData/assistant`, and captures/plugins/profiles stay in `UserData`. Move the entire folder after closing it. Each portable copy has independent data and update state; it does not update another copy or an installed application. `CyInstallerUpdate.exe` also opens its updater directly. The **portable-payload.zip** is for the updater, not initial extraction.
 
-Automatic installation needs a dedicated writable folder from the portable ZIP or per-user installer. Development builds, Git checkouts, system directories and links/junctions in the replaced tree are refused. No administrator elevation is launched. Large personal folders may require a manual installation into a dedicated location. Windows shortcuts and uninstaller files are preserved for installed distributions.
+Older ZIP distributions used the shared AppData profile. To migrate one, close it, back up that profile, and explicitly copy the desired settings into the new portable `UserData/config` and personal files into the matching `UserData` subfolders. Nothing is silently moved or deleted. Copying engine files into an arbitrary old folder does not establish a valid managed copy.
 
-## Restore a backup {#restore}
+**Local signed prototype:** 0.10.0-alpha.1 was an unpublished Ed25519 experiment. A copy that adopted that trust policy cannot downgrade to GitHub mode through an ordinary update. Back up its personal files, close it, use its existing engine's standard uninstall while keeping data, then install the new official setup into an empty directory. For a signed portable copy, extract the new portable archive separately and transfer the desired user data explicitly. No signing trust record is rewritten to bypass this restriction.
 
-**Restore and restart** returns to the backup associated with the current application folder. Backups are not deleted automatically. **Open updates folder** shows downloads and update results; installation backups are in neighbouring directories of the installed application.
+After moving to a different executable folder, copy the new MCP configuration into external clients because its Python path changes. Preserve any personal files previously placed inside a program directory until you have transferred them deliberately.
 
-Updates are available from QuestDev 0.7 onward. Older versions need an initial manual download. Source checkouts use their development build workflow rather than automatic replacement. The [release page](https://github.com/MrMybal/CyVR_QuestDev/releases) always provides the published installer, portable archive, sources and checksums.
+## Startup confirmation and recovery {#restore}
+
+QuestDev calls its local engine at startup and confirms only after the UI and Core service initialize. Repeated unconfirmed starts can suggest recovery code 103 and open the engine's recovery window. `rollback` restores an available previous version, including for a moved portable folder, while preserved user data remains separate.
+
+A missing installed engine or receipt requires repair or the known setup. Restore a damaged portable copy from its official complete archive while keeping `UserData`; do not repair it as an installed application. There is no fallback to the removed Python updater. Keep `_cyinstall/`, Python, plugins and `Documentation/` with the app. The local manual works offline; online updates need accessible [GitHub release assets](https://github.com/MrMybal/CyVR_QuestDev/releases).

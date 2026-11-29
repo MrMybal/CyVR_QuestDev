@@ -4,7 +4,7 @@ title: OVR Metrics and CyInsightOVR
 description: Configure headset tools, apply profiles and connect companion applications.
 section: Tools
 order: 60
-revision: 1
+revision: 2
 ---
 
 ## OVR Metrics Tool {#ovr}
@@ -44,3 +44,5 @@ Declarative `.cyplugin` manifests load from the supplied `plugins/` folder and t
 The link creator can configure ADB **forward** (PC access to a headset service) or **reverse** (headset access to a PC service). Connect uses `--no-rebind` to preserve an existing mapping; disconnect removes the matching mapping. An active tunnel verifies the ADB mapping, not an application-protocol response. The companion app must implement that service.
 
 API 1 validates package/ID, ports 1–65535, files up to 128 KiB, up to 32 actions and timeouts 100–300,000 ms. `{package}`, `{local_port}` and `{remote_port}` are supported substitutions. This is not a native DLL ABI. Read the discovered actions and schemas through [MCP/SDK](doc:automation#operations) when automating a plugin.
+
+In an autonomous portable copy, personal manifests and plugin profiles use `UserData/plugins` and `UserData/plugin-settings` instead of the installed AppData profile. These folders stay with the portable during updates and moves.

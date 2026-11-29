@@ -75,8 +75,8 @@
     "setup.body": "Five themes, two densities and DPI scaling let you adjust the interface. EN/FR preferences apply to the migrated views; application translation is still partial.",
     "setup.logs.title": "A log budget you control",
     "setup.logs.body": "Change the retained line count and memory budget in Settings. The default is 50,000 lines / 64 MiB. Older messages are discarded when a limit is reached.",
-    "setup.updates.title": "Updates from GitHub",
-    "setup.updates.body": "Select the Alpha or stable channel, check for a release and download it explicitly. QuestDev verifies the package and supports restart, backup and restoration.",
+    "setup.updates.title": "Updates through CyInstaller",
+    "setup.updates.body": "Installed and autonomous portable copies use their own engine. Choose Beta / Alpha or stable, check GitHub, then let CyInstaller verify SHA-256 integrity, save a rollback version and relaunch QuestDev. GitHub mode has no publisher signature.",
     "setup.guide": "Update guide",
     "docs.kicker": "Documentation",
     "docs.title": "Keep the instructions next to the tools.",
@@ -130,8 +130,8 @@
     "shot.assistant.caption": "Choose the provider and shared context — demonstration setup with no connected account.",
     "shot.retention.alt": "Settings for the maximum retained log lines and memory budget",
     "shot.retention.caption": "Set the local log retention limits — demonstration settings.",
-    "shot.updates.alt": "GitHub update settings showing channels and release controls",
-    "shot.updates.caption": "Choose how to check and apply releases — demonstration settings."
+    "shot.updates.alt": "CyInstaller update settings in the installed Alpha application",
+    "shot.updates.caption": "The installed Alpha uses its local CyInstaller engine, GitHub verification and startup confirmation."
   },
   "fr": {
     "meta.title": "CyVR QuestDev — Outils de développement Meta Quest",
@@ -209,8 +209,8 @@
     "setup.body": "Cinq thèmes, deux densités et la mise à l’échelle DPI permettent d’adapter l’interface. La préférence EN/FR s’applique aux vues migrées ; la traduction de l’application reste partielle.",
     "setup.logs.title": "Un budget de logs réglable",
     "setup.logs.body": "Modifiez le nombre de lignes conservées et le budget mémoire dans Réglages. Les valeurs par défaut sont 50 000 lignes / 64 Mio. Les messages les plus anciens sont retirés quand une limite est atteinte.",
-    "setup.updates.title": "Les mises à jour depuis GitHub",
-    "setup.updates.body": "Choisissez le canal Alpha ou stable, recherchez une version, puis déclenchez son téléchargement. QuestDev vérifie le paquet et propose le redémarrage, la sauvegarde et la restauration.",
+    "setup.updates.title": "Les mises à jour avec CyInstaller",
+    "setup.updates.body": "Installations et portables autonomes utilisent leur propre moteur. Choisissez Beta / Alpha ou stable, recherchez une version GitHub, puis laissez CyInstaller vérifier les empreintes SHA-256, conserver une version précédente et relancer QuestDev. Le mode GitHub ne comporte pas de signature éditeur.",
     "setup.guide": "Guide des mises à jour",
     "docs.kicker": "Documentation",
     "docs.title": "Retrouvez les instructions à côté des outils.",
@@ -264,8 +264,8 @@
     "shot.assistant.caption": "Choisissez le fournisseur et le contexte partagé — configuration de démonstration, sans compte connecté.",
     "shot.retention.alt": "Réglages du nombre maximal de lignes de logs et du budget mémoire",
     "shot.retention.caption": "Réglez les limites du journal local — paramètres de démonstration.",
-    "shot.updates.alt": "Réglages des mises à jour GitHub avec canaux et commandes de release",
-    "shot.updates.caption": "Choisissez comment rechercher et appliquer les versions — paramètres de démonstration."
+    "shot.updates.alt": "Réglages CyInstaller dans la version Alpha installée",
+    "shot.updates.caption": "La version Alpha installée utilise son moteur CyInstaller local, la vérification GitHub et la confirmation du démarrage."
   },
   "media": {
     "console": "docs/images/console.png",
@@ -281,12 +281,13 @@
     "insight": "docs/images/cyinsight-ovr.png",
     "assistant": "docs/images/assistant.png",
     "retention": "docs/images/log-settings.png",
-    "updates": "docs/images/github-updates.png"
+    "updates": "docs/images/cyinstaller-updates.png"
   },
   "links": {
     "repository": "https://github.com/MrMybal/CyVR_QuestDev",
     "release": "https://github.com/MrMybal/CyVR_QuestDev/releases/tag/v{version}",
-    "installer": "https://github.com/MrMybal/CyVR_QuestDev/releases/download/v{version}/CyVR_QuestDev-{version}-Windows-x64-Setup.exe",
-    "portable": "https://github.com/MrMybal/CyVR_QuestDev/releases/download/v{version}/CyVR_QuestDev-{version}-Windows-x64.zip"
-  }
+    "installer": "https://github.com/MrMybal/CyVR_QuestDev/releases/download/v{version}/CyVR_QuestDev-{version}-win-x64-setup.exe",
+    "portable": "https://github.com/MrMybal/CyVR_QuestDev/releases/download/v{version}/CyVR_QuestDev-{version}-win-x64-portable.zip"
+  },
+  "releaseVersion": "0.10.0-alpha.2"
 }

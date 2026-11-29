@@ -1,3 +1,5 @@
+> Ce guide décrit les anciennes distributions jusqu’à 0.9.0. Pour les sources 0.10.0 et les setups CyInstaller, suivre [la migration actuelle](UPDATES.md) et [le contrat d’installation](../.cyinstaller/README.md).
+
 # Installer CyVR QuestDev sur Windows
 
 Depuis les [releases GitHub](https://github.com/MrMybal/CyVR_QuestDev/releases), télécharger `CyVR_QuestDev-0.9.0-alpha.1-Windows-x64-Setup.exe`, puis suivre l’assistant en français ou en anglais. Windows 10/11 x64 est requis. Les fichiers sont disponibles dans le dépôt public.

@@ -5,14 +5,16 @@ description: Installez l'Alpha Windows et autorisez votre première connexion Qu
 section: Pour commencer
 parent: overview
 order: 1
-sourceRevision: 1
+sourceRevision: 3
 ---
 
 ## Installer QuestDev {#install}
 
-1. Téléchargez l'installateur Windows x64 depuis les [releases QuestDev](https://github.com/MrMybal/CyVR_QuestDev/releases). La version actuellement publiée de l'application est **0.9.0-alpha.1**.
-2. Suivez l'assistant français/anglais. L'installation est propre à l'utilisateur, normalement dans `%LOCALAPPDATA%/Programs/CyVR QuestDev`, avec un raccourci du menu Démarrer et un raccourci Bureau facultatif. Aucun droit administrateur n'est requis. L'installateur n'est pas signé.
-3. Vous pouvez aussi extraire le **ZIP Windows-x64 complet** dans un dossier dédié et modifiable, puis lancer `CyVR_QuestDev.exe`. Conservez tous les dossiers fournis à côté de l'exécutable.
+La version 0.10.0-alpha.2 fournit un setup par utilisateur et une archive portable autonome CyInstaller. Consultez la [migration et la politique de vérification](doc:updates#install) avant de remplacer une ancienne copie.
+
+1. Téléchargez l'installateur Windows x64 depuis les [releases QuestDev](https://github.com/MrMybal/CyVR_QuestDev/releases). La version actuellement publiée de l'application est **0.10.0-alpha.2**.
+2. Suivez l'assistant français/anglais. L'installation est propre à l'utilisateur, normalement dans `%LOCALAPPDATA%/Programs/CyVR QuestDev-CyInstaller`, avec un raccourci du menu Démarrer et un raccourci Bureau facultatif. Aucun droit administrateur n'est requis. L'installateur n'est pas signé.
+3. Vous pouvez aussi extraire le **win-x64-portable.zip complet** dans un dossier dédié et modifiable, puis lancer `CyVR_QuestDev.exe`. Conservez tous les dossiers et `UserData` ensemble ; le moteur local est déjà inclus.
 4. Installez les [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) officiels pour ADB. QuestDev embarque Python, CyToolsCore/MCP, les plugins et scrcpy ; ADB, les CLI/comptes IA et les outils installés sur le Quest restent séparés.
 
 La release fournit aussi les empreintes SHA-256 et les sources correspondantes. Fermez QuestDev avant de le réinstaller ou de le désinstaller. La désinstallation retire les fichiers de l'application et conserve les préférences et captures personnelles. Les [mises à jour](doc:updates#install) préservent les raccourcis et le désinstalleur.

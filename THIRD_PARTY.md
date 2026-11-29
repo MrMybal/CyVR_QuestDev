@@ -20,9 +20,9 @@ Le manuel local et sa copie web utilisent le lecteur officiel [CyDoc 0.1.0](http
 
 Sources et backends Win32/DirectX 11 fournis par le dépôt CyUI. Licence MIT, copyright 2014–2026 Omar Cornut. Notice complète : [licenses/ImGui.txt](licenses/ImGui.txt).
 
-## Installateur Windows
+## CyInstaller
 
-L’installateur utilise [Inno Setup 6.7.4](https://github.com/jrsoftware/issrc/releases/tag/is-6_7_4), copyright 1997–2026 Jordan Russell et portions copyright 2000–2026 Martijn Laan, sous [licence Inno Setup](LICENCES/Inno-Setup.txt). Le compilateur est un outil de build externe ; le programme d’installation et de désinstallation conserve ses notices.
+L’installation et la mise à jour actuelles utilisent [CyInstaller 0.1.0](https://github.com/MrMybal/CyInstaller), sous MIT, en processus distinct. Révision et empreintes des deux exécutables de confiance : `.cyinstaller/engine.lock.json`. Le client C++17 est conservé dans `third_party/cyinstaller/cyinstall_client.hpp`. Textes complets du moteur et de ses composants : [licenses/CyInstaller/LICENSE.txt](licenses/CyInstaller/LICENSE.txt) et les autres notices de ce dossier. Le contenu propre à QuestDev conserve GPL-3.0-only. Les anciennes distributions Inno Setup restent historiques ; aucun compilateur Inno ni updater Python n’est utilisé par les nouveaux paquets.
 
 ## Android Debug Bridge
 

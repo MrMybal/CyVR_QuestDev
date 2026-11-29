@@ -5,14 +5,16 @@ description: Install the Windows Alpha and authorize your first Quest connection
 section: Start here
 parent: overview
 order: 1
-revision: 1
+revision: 3
 ---
 
 ## Install QuestDev {#install}
 
-1. Download the Windows x64 installer from the [QuestDev releases](https://github.com/MrMybal/CyVR_QuestDev/releases). The current published application version is **0.9.0-alpha.1**.
-2. Run the French/English wizard. Installation is per user, normally under `%LOCALAPPDATA%/Programs/CyVR QuestDev`, with a Start menu shortcut and optional desktop shortcut. Administrator rights are not required. The installer is unsigned.
-3. Alternatively, extract the **complete Windows-x64 ZIP** into a dedicated writable folder, then run `CyVR_QuestDev.exe`. Keep all supplied directories beside it.
+CyInstaller 0.10.0-alpha.2 provides a per-user setup and an autonomous portable archive. Read the [migration and verification policy](doc:updates#install) before replacing an older copy.
+
+1. Download the Windows x64 installer from the [QuestDev releases](https://github.com/MrMybal/CyVR_QuestDev/releases). The current published application version is **0.10.0-alpha.2**.
+2. Run the French/English wizard. Installation is per user, normally under `%LOCALAPPDATA%/Programs/CyVR QuestDev-CyInstaller`, with a Start menu shortcut and optional desktop shortcut. Administrator rights are not required. The installer is unsigned.
+3. Alternatively, extract the **complete win-x64-portable.zip** into a dedicated writable folder and run `CyVR_QuestDev.exe`. Keep every supplied directory and `UserData` together; the local updater is already included.
 4. Install the official [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) for ADB. QuestDev includes Python, CyToolsCore/MCP, plugins and scrcpy; ADB, AI provider CLIs/accounts and Quest-side tools remain separate.
 
 The release also provides SHA-256 checksums and matching sources. Close QuestDev before reinstalling or uninstalling. Uninstallation removes application files and preserves user preferences and personal captures. [Updates](doc:updates#install) preserve the installation's shortcuts and uninstaller.

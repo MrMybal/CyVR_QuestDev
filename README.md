@@ -13,8 +13,8 @@
     </td>
     <td width="300" align="right" valign="top">
       <p><sub>Application license</sub><br><a href="LICENSE"><strong>GPL-3.0-only</strong></a></p>
-      <p><sub>Version</sub><br><a href="docs/releases/v0.9.0-alpha.1.md"><strong>0.9.0-alpha.1</strong></a><br><strong>ALPHA</strong></p>
-      <p><a href="https://github.com/MrMybal/CyVR_QuestDev/releases/download/v0.9.0-alpha.1/CyVR_QuestDev-0.9.0-alpha.1-Windows-x64-Setup.exe"><strong>Download for Windows</strong></a><br><sub>Windows 10/11 x64 · installer</sub></p>
+      <p><sub>Version</sub><br><a href="CHANGELOG.md"><strong>0.10.0-alpha.2</strong></a><br><strong>ALPHA</strong></p>
+      <p><a href="https://github.com/MrMybal/CyVR_QuestDev/releases/download/v0.10.0-alpha.2/CyVR_QuestDev-0.10.0-alpha.2-win-x64-setup.exe"><strong>Download for Windows</strong></a><br><sub>Windows 10/11 x64 · installer</sub></p>
     </td>
   </tr>
 </table>
@@ -23,9 +23,9 @@
 
 A Windows desktop toolkit for Meta Quest developers. Keep each application's logs separate, manage your headset and files, mirror its display, and record OVR performance data from one workspace. An optional AI assistant, MCP server and Python SDK use the same QuestDev operations.
 
-> **ALPHA · 0.9.0-alpha.1**
+> **ALPHA · 0.10.0-alpha.2**
 >
-> An experimental release for testing and feedback. Some features depend on the headset firmware and external Quest applications. Read the [version notes and known limitations](docs/releases/v0.9.0-alpha.1.md).
+> An experimental release for testing and feedback. Some features depend on the headset firmware and external Quest applications. Read the [version notes and known limitations](docs/releases/v0.10.0-alpha.2.md).
 
 [![Console with separate application logs — demonstration data](docs/images/console.png)](docs/images/console.png)
 
@@ -45,7 +45,7 @@ The nine pages have their own navigation: **Console, Applications, Settings, Dev
 - **Files:** PC/Quest panes, multiple selection, independent paths and filters, immediate transfers or a prepared sequential batch, cancellation, retry and stop-on-error. Transfers cover regular files; Quest folders can be created, renamed and removed when empty.
 - **Metrics and plugins:** plot available OVR CSV columns with shared time navigation and a pinned cursor, follow CSV writes, record on the PC, and import/export CSV. Configure OVR Metrics and CyInsightOVR, save profiles, connect their services and retrieve supported captures through plugins.
 - **AI, MCP and SDK:** Markdown conversations, model selection, streaming, cancellation and inspectable context. Codex can call native QuestDev tools; the other integrated provider profiles currently offer text with context. External MCP clients and the Python SDK can use the operation catalogue.
-- **Appearance and updates:** five themes, two densities, saved EN/FR language preferences for the migrated interface, and DPI scaling. GitHub updates support Alpha/stable channels, verified downloads, restart and backup/restore.
+- **Appearance and updates:** five themes, two densities, saved EN/FR language preferences for the migrated interface, and DPI scaling. CyInstaller provides Beta/Alpha and stable channels, GitHub/HTTPS/SHA-256 verification, its native update window and startup recovery.
 
 The interface translation is still partial. The CyDoc user manual is complete in English and French; commands, package names, paths and captured logs keep their original content.
 
@@ -72,20 +72,24 @@ For a local preview, open `http://127.0.0.1:50870/questdev/` for English or add 
 
 Read the complete [English manual](https://mrmybal.github.io/CyVR_QuestDev/manual/Documentation.html#/en/overview) or [French manual](https://mrmybal.github.io/CyVR_QuestDev/manual/Documentation.html#/fr/overview). Builds from this source include the same reader locally: **Help / F1** opens the current tool’s chapter in the default browser, with tree navigation, search, images, bookmarks and notes. Keep the complete `Documentation/` folder beside the EXE. No Node.js or server is needed to read it.
 
-The published 0.9.0 Alpha binaries predate this help integration; their download links above are unchanged. See the [documentation build instructions](.CyDocBuild/README.md) to generate or update the manual.
+
+## CyInstaller transition
+
+Release **0.10.0-alpha.2** uses CyInstaller 0.1.0 in explicit GitHub mode (HTTPS and SHA-256, no publisher signature or signing key). Installed copies retain their AppData profile; the complete autonomous `-portable.zip` keeps independent settings and personal files in `UserData` and updates after folder moves. See the [migration manual](.CyDocBuild/manual/en/updates.md) and [local release instructions](.cyinstaller/README.md).
+
 
 ## Installation
 
 **Available build: Windows 10/11 x64.** The application bundles Python, CyToolsCore/MCP, plugins and the scrcpy mirroring engine. Android SDK Platform-Tools (**ADB**), AI provider CLIs/accounts and Quest-side applications remain external.
 
-1. [Download the 0.9.0 Alpha installer](https://github.com/MrMybal/CyVR_QuestDev/releases/download/v0.9.0-alpha.1/CyVR_QuestDev-0.9.0-alpha.1-Windows-x64-Setup.exe) and follow the wizard. Installation is per user, with shortcuts and an uninstaller; administrator rights are not required.
-2. Alternatively, extract the **complete [Windows x64 portable ZIP](https://github.com/MrMybal/CyVR_QuestDev/releases/download/v0.9.0-alpha.1/CyVR_QuestDev-0.9.0-alpha.1-Windows-x64.zip)** and start `CyVR_QuestDev.exe`. Keep its bundled directories beside it.
+1. [Download the 0.10.0 Alpha 2 installer](https://github.com/MrMybal/CyVR_QuestDev/releases/download/v0.10.0-alpha.2/CyVR_QuestDev-0.10.0-alpha.2-win-x64-setup.exe) and follow the wizard. Installation is per user, with shortcuts and an uninstaller; administrator rights are not required.
+2. Alternatively, extract the **complete [Windows x64 portable ZIP](https://github.com/MrMybal/CyVR_QuestDev/releases/download/v0.10.0-alpha.2/CyVR_QuestDev-0.10.0-alpha.2-win-x64-portable.zip)** and start `CyVR_QuestDev.exe`. Keep its bundled directories beside it.
 3. Install the official [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools), enable developer mode on the Quest, connect it and accept USB debugging inside the headset. Choose `adb.exe` in **Settings** if detection fails.
 4. Select your headset. To record OVR data, install OVR Metrics Tool on the Quest and leave the application you want to measure running. Connect an AI provider explicitly if you want to use the assistant.
 
-The installer is unsigned. [Release assets and SHA-256 checksums](https://github.com/MrMybal/CyVR_QuestDev/releases/tag/v0.9.0-alpha.1) include the matching sources. Mirroring audio requires Android 13+ and may be unavailable in some applications. See the [installation guide](https://mrmybal.github.io/CyVR_QuestDev/manual/Documentation.html#/en/quickstart) and [mirroring guide](https://mrmybal.github.io/CyVR_QuestDev/manual/Documentation.html#/en/mirroring).
+The installer is unsigned. [Release assets and SHA-256 checksums](https://github.com/MrMybal/CyVR_QuestDev/releases/tag/v0.10.0-alpha.2) include the matching sources. Mirroring audio requires Android 13+ and may be unavailable in some applications. See the [installation guide](https://mrmybal.github.io/CyVR_QuestDev/manual/Documentation.html#/en/quickstart) and [mirroring guide](https://mrmybal.github.io/CyVR_QuestDev/manual/Documentation.html#/en/mirroring).
 
-For an existing installation, open **Settings → GitHub updates** and select the Alpha channel to receive prereleases. The [update guide](https://mrmybal.github.io/CyVR_QuestDev/manual/Documentation.html#/en/updates) describes installation and restoration.
+For a managed installation, open **Settings → CyInstaller updates** and select Beta / Alpha for prereleases. Legacy installations need the first CyInstaller offline setup. The [update guide](https://mrmybal.github.io/CyVR_QuestDev/manual/Documentation.html#/en/updates) describes installation and restoration.
 
 ## Source, build and required libraries
 
@@ -142,7 +146,7 @@ The default executable is `build/windows/CyVR_QuestDev.exe`. Source builds need 
 | [scrcpy 5.0.1](https://github.com/Genymobile/scrcpy/tree/v5.0.1) | [Apache-2.0](LICENCES/scrcpy-Apache-2.0.txt) | Bundled engine used when mirroring; it runs in a dedicated native video window. |
 | [FFmpeg](https://github.com/FFmpeg/FFmpeg), [libusb](https://libusb.info/) | [LGPL-2.1-or-later: FFmpeg](LICENCES/FFmpeg-LGPL-2.1.txt) · [libusb](LICENCES/libusb-LGPL-2.1.txt) | Replaceable shared libraries from the official scrcpy distribution; matching sources accompany the Source archive. |
 | [SDL](https://libsdl.org/), [dav1d](https://code.videolan.org/videolan/dav1d), [zlib](https://zlib.net/) | [zlib: SDL](LICENCES/SDL-zlib.txt) · [BSD: dav1d](LICENCES/dav1d-BSD.txt) · [zlib](LICENCES/zlib.txt) | Native components/notices of the mirroring distribution. |
-| [Inno Setup 6.7.4](https://github.com/jrsoftware/issrc/releases/tag/is-6_7_4) | [Inno Setup license](LICENCES/Inno-Setup.txt) | Installer build tool; generated Setup/uninstaller retain its notices. |
+| [CyInstaller 0.1.0](https://github.com/MrMybal/CyInstaller) | [MIT and component notices](licenses/CyInstaller/LICENSE.txt) | Separate installer/updater engine; pinned binary trust and source revision in `.cyinstaller/engine.lock.json`. |
 | [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) | [Android SDK terms](https://developer.android.com/studio/terms) | External ADB executable; not bundled with QuestDev. |
 
 This table indexes the main components. Retain the complete [third-party notices](THIRD_PARTY.md), `LICENCES/`, `licenses/` and the notices supplied with bundled runtimes. Quest-side OVR Metrics and CyInsightOVR are external applications; their APKs/JARs are not redistributed by QuestDev.
@@ -150,7 +154,7 @@ This table indexes the main components. Retain the complete [third-party notices
 ## References and links
 
 - [Application showcase](https://mrmybal.github.io/CyVR_QuestDev/) · [Local build and deployment instructions](website/README.md).
-- [Release notes and limitations](docs/releases/v0.9.0-alpha.1.md) · [Downloads](https://github.com/MrMybal/CyVR_QuestDev/releases) · [Issue tracker](https://github.com/MrMybal/CyVR_QuestDev/issues).
+- [Release notes and limitations](docs/releases/v0.10.0-alpha.2.md) · [Downloads](https://github.com/MrMybal/CyVR_QuestDev/releases) · [Issue tracker](https://github.com/MrMybal/CyVR_QuestDev/issues).
 - User manual: [logs](https://mrmybal.github.io/CyVR_QuestDev/manual/Documentation.html#/en/console), [files](https://mrmybal.github.io/CyVR_QuestDev/manual/Documentation.html#/en/files), [metrics](https://mrmybal.github.io/CyVR_QuestDev/manual/Documentation.html#/en/metrics), [mirroring](https://mrmybal.github.io/CyVR_QuestDev/manual/Documentation.html#/en/mirroring), [plugins](https://mrmybal.github.io/CyVR_QuestDev/manual/Documentation.html#/en/plugins) and [AI/MCP/SDK](https://mrmybal.github.io/CyVR_QuestDev/manual/Documentation.html#/en/automation).
 - [Python SDK example](examples/list_errors.py) · [Source repository](https://github.com/MrMybal/CyVR_QuestDev).
 - [CyUI](https://github.com/MrMybal/CyUI) · [CyToolsCore](https://github.com/MrMybal/CyToolsCore) · [Related project: CyVR_UI, MIT](https://github.com/MrMybal/CyVR_UI).

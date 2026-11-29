@@ -69,3 +69,5 @@ Ouvrir **http://127.0.0.1:50870/questdev/?lang=fr**. La vitrine présente les fo
 La sortie complète `dist/website/` peut être déplacée puis ouverte par son fichier `index.html`, sans installation ni serveur. `fr.html` contient aussi le texte français prérendu. Le même manuel CyDoc, entièrement traduit en anglais et en français, est disponible dans `manual/Documentation.html`. Sa génération nécessite Node.js 22+, mais sa lecture reste autonome. Les liens de téléchargement pointent vers la release GitHub existante.
 
 La [vitrine publique en français](https://mrmybal.github.io/CyVR_QuestDev/?lang=fr) est hébergée sur GitHub Pages. Le workflow `.github/workflows/pages.yml` génère et publie uniquement le dossier statique après les changements concernés sur `main`. Il peut aussi être lancé manuellement depuis **Actions → Publish QuestDev showcase**. Les commandes de prévisualisation ci-dessus restent locales.
+
+`content.json.releaseVersion` identifies the published download version independently of an upcoming source version. Advance it only after the matching public release assets exist.

@@ -29,6 +29,8 @@
 #include <cstdio>
 #include <string>
 #include <vector>
+#include <cwctype>
+#include <sstream>
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
@@ -40,6 +42,7 @@ IDXGISwapChain* gSwapChain {};
 ID3D11RenderTargetView* gTarget {};
 UINT gResizeWidth {}, gResizeHeight {};
 float gDpiChange{};
+quest::App* gApp{};
 
 void createTarget()
 {
@@ -159,6 +162,9 @@ LRESULT WINAPI windowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     if (ImGui_ImplWin32_WndProcHandler(hwnd, msg, wParam, lParam))
         return true;
     switch (msg) {
+    case WM_CLOSE:
+        if(gApp&&!gApp->canClose())return 0;
+        break;
     case WM_DPICHANGED: {
         gDpiChange=static_cast<float>(HIWORD(wParam))/96.0f;
         const auto* suggested=reinterpret_cast<const RECT*>(lParam);
@@ -191,8 +197,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     // --capture out.bmp [--theme key] [--comfortable] [--tab n]: renders a few
     // frames, writes the window to a BMP and quits.
     std::wstring capturePath;
-    std::wstring updateReadyFile;
-    int updateReadyFrames{};
+    int healthyFrames{};
     std::string themeKey = "navy";
     quest::Options options;
     int captureFrames = 80;
@@ -224,7 +229,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
         else if (arg == L"--log-settings") {options.logSettings=true;options.page=2;}
         else if (arg == L"--files-side-by-side") options.filesSplit=true;
         else if (arg == L"--files-queue") options.filesQueue=true;
-        else if (arg == L"--update-ready-file") updateReadyFile=next();
+        else if (arg == L"--cy-updated-from") options.updatedFrom=quest::narrow(next());
         else if (arg == L"--plugin-tab") options.pluginTab = std::clamp(_wtoi(next().c_str()),0,2);
         else if (arg == L"--page") options.page = _wtoi(next().c_str());
         else if (arg == L"--frames") captureFrames = std::max(20, _wtoi(next().c_str()));
@@ -234,20 +239,32 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     if(!capturePath.empty())_set_error_mode(_OUT_TO_STDERR);
     // One live companion owns the canonical MCP connection for this profile.
     struct Instance {HANDLE mutex{};~Instance(){if(mutex)CloseHandle(mutex);}} instance;
+    auto installationRoot=quest::executableRoot();
+    std::wstring windowClass;
+    try{
+        auto profile=std::filesystem::weakly_canonical(quest::configurationRoot(installationRoot)).wstring();
+        uint64_t key=14695981039346656037ull;
+        for(auto c:profile){key^=static_cast<uint64_t>(std::towlower(c));key*=1099511628211ull;}
+        std::wostringstream identity;identity<<L"CyVRQuestDev02-"<<std::hex<<key;windowClass=identity.str();
+    }catch(const std::exception&){
+        MessageBoxW(nullptr,L"Invalid portable configuration. Restore the complete official portable archive and keep your UserData folder.",L"CyVR QuestDev",MB_OK|MB_ICONERROR);return 2;
+    }
     if(!options.demo){
-        instance.mutex=CreateMutexW(nullptr,FALSE,L"Local\\CyVR.QuestDev.0.2");
+        auto name=L"Local\\"+windowClass;instance.mutex=CreateMutexW(nullptr,FALSE,name.c_str());
         if(instance.mutex&&GetLastError()==ERROR_ALREADY_EXISTS){
-            if(auto existing=FindWindowW(L"CyVRQuestDev02",nullptr)){ShowWindow(existing,SW_RESTORE);SetForegroundWindow(existing);}
+            if(auto existing=FindWindowW(windowClass.c_str(),nullptr)){ShowWindow(existing,SW_RESTORE);SetForegroundWindow(existing);}
             return 3;
         }
     }
+    auto development=options.demo||(!std::filesystem::exists(installationRoot/L"_cyinstall")&&!std::filesystem::exists(installationRoot/L"RELEASE.json"));
+    options.updates=std::make_shared<quest::Updates>(installationRoot,development);
     const auto comResult=CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);
 
     ImGui_ImplWin32_EnableDpiAwareness();
     const auto dpiScale = overrideDpi>0?overrideDpi:ImGui_ImplWin32_GetDpiScaleForMonitor(::MonitorFromPoint(POINT { 0, 0 }, MONITOR_DEFAULTTOPRIMARY));
 
     WNDCLASSEXW wc { sizeof(wc), CS_CLASSDC, windowProc, 0L, 0L, GetModuleHandle(nullptr), nullptr, nullptr, nullptr, nullptr,
-                     L"CyVRQuestDev02", nullptr };
+                     windowClass.c_str(), nullptr };
     wc.hIcon=static_cast<HICON>(LoadImageW(wc.hInstance,MAKEINTRESOURCEW(IDI_QUESTDEV_APP),IMAGE_ICON,GetSystemMetrics(SM_CXICON),GetSystemMetrics(SM_CYICON),LR_SHARED));
     wc.hIconSm=static_cast<HICON>(LoadImageW(wc.hInstance,MAKEINTRESOURCEW(IDI_QUESTDEV_APP),IMAGE_ICON,GetSystemMetrics(SM_CXSMICON),GetSystemMetrics(SM_CYSMICON),LR_SHARED));
     ::RegisterClassExW(&wc);
@@ -288,6 +305,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     options.graphicsDevice=gDevice;
     options.windowHandle=hwnd;
     auto app = std::make_unique<quest::App>(options);
+    gApp=app.get();
     if(!capturePath.empty())io.IniFilename=nullptr;
     const auto started=std::chrono::steady_clock::now();
     auto done = false;
@@ -323,13 +341,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
         gContext->OMSetRenderTargets(1, &gTarget, nullptr);
         gContext->ClearRenderTargetView(gTarget, clear);
         ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
-        if(!updateReadyFile.empty()&&++updateReadyFrames>=10&&app->readyForUpdate()){
-            wchar_t local[32768]{};GetEnvironmentVariableW(L"LOCALAPPDATA",local,32768);
-            std::error_code error;auto allowed=std::filesystem::weakly_canonical(std::filesystem::path(local)/L"CyVR/QuestDev/updates/jobs",error);
-            auto path=std::filesystem::weakly_canonical(std::filesystem::path(updateReadyFile),error);auto relative=path.lexically_relative(allowed);
-            if(!error&&path.is_absolute()&&path.filename()==L"health.json"&&!relative.empty()&&*relative.begin()!=L".."){auto temp=path.wstring()+L".tmp";std::ofstream ready(temp,std::ios::binary);ready<<"{\"ok\":true,\"version\":\""<<quest::AppVersion<<"\",\"pid\":"<<GetCurrentProcessId()<<"}";ready.close();if(ready)MoveFileExW(temp.c_str(),path.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH);}
-            updateReadyFile.clear();
-        }
+        if(++healthyFrames>=10&&app->readyForUpdate())options.updates->confirmHealthy();
         if (!capturePath.empty() && ++frames >= captureFrames && io.DisplaySize.x>0 && io.DisplaySize.y>0 && std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-started).count()>=captureDelay) {
             captureOk = captureBackBuffer(capturePath.c_str());
             std::ofstream stats(capturePath+L".stats.txt");stats<<app->diagnostics();
@@ -339,6 +351,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
         gSwapChain->Present(1, 0);
     }
 
+    gApp=nullptr;
     app.reset();
     ImGui_ImplDX11_Shutdown();
     ImGui_ImplWin32_Shutdown();

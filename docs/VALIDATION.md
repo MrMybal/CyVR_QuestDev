@@ -1,5 +1,33 @@
 # Validation
 
+## Alpha 0.10.0-2 — distribution GitHub et portable autonome
+
+Validation du 29 novembre 2026 sur Windows x64 / MSVC 2022 : les **11 suites C++ et 14 tests Python Core** passent. Le paramètre `--test-timeout-scale 10` accorde davantage de temps aux processus et captures simulés sous forte charge ; il ne change aucun délai du programme distribué ni les assertions d’intégrité, de données et d’isolation.
+
+Le moteur publié CyInstaller **v0.1.0**, révision `410d520f2f7298f61f8046b27d1e7ce0f338a37a`, est vérifié par SHA-256 avant exécution. Le manifeste impose `signing.mode: github` : dépôt configuré, HTTPS et SHA-256, sans nouvelle clé ni signature éditeur. Avec deux vrais exécutables QuestDev compilés en 1.0.0 et 1.1.0, les essais vérifient installation hors ligne, refus de destination occupée, recherche manuelle, refus du payload et du manifeste altérés, téléchargement 102, mise à jour, relance avec `--cy-updated-from`, confirmation du démarrage, rollback et récupération 103. La désinstallation conserve les réglages et fichiers personnels.
+
+Une installation et deux portables natifs démarrent ensemble avec des profils indépendants. Après déplacement dans un chemin Unicode, le portable refuse un payload altéré, se met à jour par la vraie fenêtre CyInstaller, ferme normalement son appelant et confirme sa relance. Les reçus des autres copies et les fichiers personnels restent identiques. Un second déplacement suivi du rollback et de `verify` réussit. Les captures Update/Progress/Done proviennent de l’interface de test officielle du moteur, qui accepte automatiquement la mise à jour ; **le clic manuel Plus tard reste non vérifié**.
+
+Le setup réel 0.10.0-alpha.2 est installé puis vérifié dans un profil isolé, avec reprise des préférences et démarrage confirmé. Pour l’ancien prototype local Ed25519, le moteur exige encore `update.json.sig` et refuse le feed GitHub sans cette signature ; sa clé de confiance reste inchangée. Désinstallation standard conservant les données, puis nouveau setup GitHub dans un dossier vide : transition réussie. Aucun reçu n’est réécrit pour contourner la confiance.
+
+Les fixtures d’installation peuvent rester sur le volume temporaire système avec `--system-temp` ; leur emplacement et leurs rapports sont consignés dans le dossier `build/` demandé. Les copies et profils de test sont distincts des données courantes. Le manuel CyDoc EN/FR est régénéré avec ses ancres. Aucun test matériel Quest supplémentaire, ni test Linux/macOS ; l’application reste Win32/DX11. Le site est généré et contrôlé localement, sans déploiement Pages ni GitHub Actions pendant cette publication.
+
+Reproduction et contrôle du setup/portable final : [RELEASE.md](RELEASE.md), `tools/verify_cyinstaller.py`, `tools/verify_cyinstaller_portable.py` et `tools/verify_cyinstaller_distribution.py --portable-sdk`.
+
+## Alpha 0.10.0-1 — intégration CyInstaller
+
+Cette section décrit le prototype local non publié ; les paquets actuels utilisent le mode GitHub décrit ci-dessus.
+
+Validation du 27 novembre 2026 sur Windows x64 / MSVC 2022. Les **11 suites C++** passent, dont l’adaptateur CyInstaller : résultat JSON final, erreurs, recherches manuelles/automatiques, copie des préférences, récupération 103, annulation et suivi de la fenêtre après sa relocalisation dans un processus enfant. La fermeture normale refuse les opérations utilisateur encore actives.
+
+Le vrai moteur CyInstaller 0.1.0 a installé le payload complet avec deux exécutables QuestDev réellement compilés en **1.0.0 et 1.1.0**, dans son bac à sable officiel. Le parcours vérifie le refus d’une destination occupée, la découverte signée, le rejet des métadonnées et du payload altérés, le téléchargement, l’application après fermeture, la relance avec `--cy-updated-from`, la confirmation du démarrage, le retour arrière et les tentatives de démarrage non confirmées jusqu’au code 103. La désinstallation standard conserve les réglages, plugins personnels, captures et ancienne installation de test.
+
+L’interface de test officielle `--capture-dir` du moteur a capturé les pages Update, Progress et Done et vérifié la fermeture normale de l’appelant natif lors de la mise à jour. Elle accepte automatiquement la mise à jour. **Le clic manuel Plus tard n’a pas été vérifié**, l’accès à ces fenêtres ayant été refusé par les permissions Computer Use. Aucun test matériel Quest ni Linux/macOS n’a été ajouté.
+
+Le setup hors ligne signé de la version applicative 0.10.0-alpha.1 est également installé dans un profil isolé : reçu réel, clé publique, empreintes des artefacts, démarrage confirmé et copie des réglages existants sans suppression des originaux. Les clés privées restent hors du dépôt. La signature Ed25519 des releases est distincte d’une signature Authenticode Windows, non fournie ici. La publication GitHub et la CI dépendant du dépôt privé du moteur ne sont pas activées par cette validation locale.
+
+Reproduction : `python tools/build.py --test --build-dir build/windows`, puis les commandes de [.cyinstaller/README.md](../.cyinstaller/README.md). Les rapports, captures et installations temporaires restent sous `build/cyinstaller-integration/`, exclus du dépôt. Le scanner Gitleaks conserve ses rapports expurgés sous `build/security/cyinstaller/` ; les détections de types cryptographiques et constantes publiques Python, ImGui et FFmpeg sont examinées séparément des secrets.
+
 ## Alpha 0.9.0-1 — migration modulaire CyUI
 
 Validation du 2 novembre 2026 sur Windows x64 / MSVC 2022, avec CyUI 1.2.0 épinglé à `ff023e646c6a3038b3dfbfd53f6d2b4a2f5955e3`. Configuration initiale dans un nouveau dossier, compilation Release et **neuf suites C++ / 303 contrôles** réussis. Le graphe Ninja confirme une seule instance ImGui, les cibles modulaires sélectionnées, C++17 dans le host et C++20 limité à l’éditeur et son adaptateur. Audio, Gallery, Web/CEF et `imgui_demo.cpp` sont absents du graphe.

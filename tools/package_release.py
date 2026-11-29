@@ -84,12 +84,12 @@ def prepare_runtime(destination,cache):
     (destination/'runtime/portable.json').write_text(json.dumps({'python':PYTHON_VERSION,'origin':PYTHON_URL,'sha256':PYTHON_SHA256,'wheels':origins},indent=2),encoding='utf8')
 
 
-def package(output,cyui,build=None):
+def package(output,cyui,build=None,stage_only=False):
     documentation=build_documentation()
     build=build or ROOT/'build/windows'
     if not (build/'UI-BUILD.json').is_file():raise RuntimeError('Rebuild with tools/build.py before packaging the modular UI')
     metadata=json.loads((build/'UI-BUILD.json').read_text())
-    if metadata['cyuiRevision']!=CYUI_REVISION or metadata['sha256']!=digest(build/'CyVR_QuestDev.exe'):
+    if metadata.get('version')!=VERSION or metadata['cyuiRevision']!=CYUI_REVISION or metadata['sha256']!=digest(build/'CyVR_QuestDev.exe'):
         raise RuntimeError('Rebuild the application with the pinned modular CyUI before packaging')
     if not (cyui/'.cyui-source-manifest.json').exists():
         cyui=materialize(cyui,ROOT/'build/dependencies'/('CyUI-'+CYUI_REVISION))
@@ -102,7 +102,7 @@ def package(output,cyui,build=None):
     copy(build/'CyVR_QuestDev.exe',product/'CyVR_QuestDev.exe')
     copy(build/'UI-BUILD.json',product/'UI-BUILD.json')
     for name in tracked:
-        include=(name.startswith(('assistant/','updater/','plugins/','docs/','examples/','website/','LICENCES/','licenses/')) and not name.startswith(('assistant/tests/','updater/tests/'))) or (name.startswith('assets/branding/') and Path(name).suffix in {'.png','.ico'}) or name in {'README.md','README.fr.md','LICENSE','COPYRIGHT','THIRD_PARTY.md','runtime/requirements.lock','VERSION'}
+        include=(name.startswith(('assistant/','plugins/','docs/','examples/','LICENCES/','licenses/')) and not name.startswith('assistant/tests/')) or (name.startswith('assets/branding/') and Path(name).suffix in {'.png','.ico'}) or name in {'README.md','README.fr.md','LICENSE','COPYRIGHT','THIRD_PARTY.md','runtime/requirements.lock','VERSION','CHANGELOG.md'}
         if include:copy(ROOT/name,product/name)
     for source,target in [('LICENSE','LICENSE.txt'),('COPYRIGHT','COPYRIGHT.txt')]:copy(ROOT/source,product/target)
     for file in documentation.rglob('*'):
@@ -120,17 +120,15 @@ def package(output,cyui,build=None):
         'Mirroring : Appareil → Mirroring vidéo / audio → Démarrer le mirroring. Moteur scrcpy inclus.\n'
         'Réglages vidéo/audio, F11 plein écran, enregistrement MKV facultatif.\n\n'
         'Manuel bilingue : Aide / F1, ou Documentation/Documentation.html. Conserver le dossier entier.\n\n'
-        'Mises à jour : Réglages → Mises à jour GitHub. Voir docs/UPDATES.md.\n\n'
+        'Mises à jour : Réglages → Mises à jour CyInstaller. Utiliser l’archive officielle -portable.zip pour une copie autonome avec UserData local. Voir docs/UPDATES.md.\n\n'
         'Version Alpha : voir docs/VALIDATION.md et docs/METRICS.md pour les limites connues.\n'
         'Code source correspondant : archive Source de la même release. Licence GPLv3, notices tierces incluses.\n',encoding='utf8')
-    manifest={'version':VERSION,'channel':'alpha','commit':commit,'python':PYTHON_VERSION,'platform':'Windows x64'}
+    manifest={'version':VERSION,'channel':'beta','installer':'CyInstaller 0.1.0','commit':commit,'sourceDirty':bool(git('status','--porcelain').strip()),'python':PYTHON_VERSION,'platform':'Windows x64'}
     (product/'RELEASE.json').write_text(json.dumps(manifest,indent=2),encoding='utf8')
-    # Kept current by ZIP updates so the original uninstaller also knows files
-    # introduced by newer releases. Never enumerate unknown/personal files.
-    installed_files=sorted({p.relative_to(product).as_posix() for p in product.rglob('*') if p.is_file()}|{'INSTALL-FILES.txt','UPDATE-MANIFEST.json'})
-    (product/'INSTALL-FILES.txt').write_text('\n'.join(installed_files)+'\n',encoding='utf-8-sig')
-    update_files={p.relative_to(product).as_posix():digest(p) for p in sorted(product.rglob('*')) if p.is_file()}
-    (product/'UPDATE-MANIFEST.json').write_text(json.dumps({'version':VERSION,'platform':'Windows x64','files':update_files},indent=2),encoding='utf8')
+    if stage_only:
+        print(json.dumps({'version':VERSION,'staging':str(product),'sourceDirty':manifest['sourceDirty']}))
+        return product
+    # CyInstaller creates and owns all installation/update inventories and receipts.
     source=output/f'CyVR_QuestDev-{VERSION}-Source';source.mkdir()
     for name in tracked:copy(ROOT/name,source/'CyVR_QuestDev'/name)
     for file in documentation.rglob('*'):
@@ -152,5 +150,5 @@ def package(output,cyui,build=None):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--output',type=Path,required=True)
-    parser.add_argument('--cyui',type=Path,required=True);parser.add_argument('--build-dir',type=Path,default=ROOT/'build/windows');args=parser.parse_args()
-    package(args.output.resolve(),args.cyui.resolve(),args.build_dir.resolve())
+    parser.add_argument('--cyui',type=Path,required=True);parser.add_argument('--build-dir',type=Path,default=ROOT/'build/windows');parser.add_argument('--stage-only',action='store_true',help='Prepare the complete application for integration tests without source/ZIP generation');args=parser.parse_args()
+    package(args.output.resolve(),args.cyui.resolve(),args.build_dir.resolve(),args.stage_only)

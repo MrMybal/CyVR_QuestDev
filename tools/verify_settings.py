@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BUILD = Path(os.environ.get('QUESTDEV_BUILD_DIR',str(ROOT/'build/windows')))
 sys.path.insert(0, str(ROOT / 'assistant'))
 from sdk import QuestDevClient
-from verify_updates import close
+from test_support import close
 
 
 def main():
