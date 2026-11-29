@@ -100,7 +100,7 @@ def main():
         shutil.copytree(generated,out)
         return out
 
-    old=profile/'Programs/CyVR QuestDev';old.mkdir(parents=True)
+    old=profile/'Programs/CyVR QuestDev occupied fixture';old.mkdir(parents=True)
     old_marker=old/'legacy-program.txt';old_marker.write_text('old program: preserve until migration confirmed')
     data=profile/'CyVR/QuestDev';(data/'plugins').mkdir(parents=True);(data/'MetricsCaptures').mkdir()
     (data/'settings.ini').write_text('theme=amber-night\nlocale=fr\nlog_lines=250000\nlog_memory_mb=256\n')
@@ -112,9 +112,9 @@ def main():
     setup=first/'CyVR_QuestDev-1.0.0-win-x64-setup.exe'
     invoke('occupied-destination',['--silent','--dir',old,'--log',work/'occupied-events.jsonl'],executable=setup,expected=(2,1,7),machine=False)
     assert old_marker.read_bytes()==sentinels[old_marker]
-    target=profile/'Programs/CyVR QuestDev-CyInstaller'
+    target=profile/'Programs/CyVR QuestDev'
     assert target.is_relative_to(work) and not target.exists()
-    invoke('offline-setup',['--silent','--dir',target,'--log',work/'setup-events.jsonl'],executable=setup,machine=False)
+    invoke('offline-setup',['--silent','--log',work/'setup-events.jsonl'],executable=setup,machine=False)
     installed=target/'_cyinstall/cyinstall.exe'
     assert (target/'_cyinstall/app-install.json').is_file() and (target/'_cyinstall/cyinstall-ui.exe').is_file()
 

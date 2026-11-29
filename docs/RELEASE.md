@@ -2,6 +2,8 @@
 
 Version : `0.10.0-alpha.2`. Windows x64 / Win32 / DirectX 11 uniquement ; le projet ne fournit pas de compilation Linux. Tout est compilé/testé localement, sans GitHub Actions. Identité Git : configuration habituelle MrMybal avec adresse noreply, sans co-auteur IA.
 
+Correction du dossier : `install.default_dir` est omis pour utiliser `{programs}/{app.name}`, sans changement de parent. `app.name`, raccourcis et désinstallation portent le vrai nom CyVR QuestDev ; `allow_custom_dir` reste vrai. Pour une correction de paquetage seule, réutiliser le binaire validé et son `UI-BUILD.json`, vérifier leur SHA-256 contre la release précédente et régénérer les documents/payloads sans appeler le compilateur. Garder la version applicative et remplacer l’ensemble cohérent de la release. Ne jamais renommer une installation existante ni réécrire ses reçus.
+
 ## Préparer et vérifier le moteur
 
 La release amont v0.1.0 de CyInstaller est épinglée à `410d520f2f7298f61f8046b27d1e7ce0f338a37a`. Vérifier le ZIP téléchargé contre son digest GitHub et SHA256SUMS avant extraction/exécution. `.cyinstaller/engine.lock.json` fixe aussi les empreintes CLI/UI et du client C++17. Le dépôt amont peut rester privé : aucun identifiant ne doit entrer dans le produit. Importer le moteur vérifié avec `python tools/setup_cyinstaller.py --source <dossier-vérifié>`.

@@ -1,5 +1,13 @@
 # Validation
 
+## Correction du paquetage 0.10.0-alpha.2 — nom et emplacement
+
+Le 29 novembre 2026, lecture de `AGENTS.md` et du guide d’intégration français de la branche main CyInstaller à `d0d6ae28e4cbcf3139e97bcb7a42d1e33fa17e79`. Le manifeste utilise le défaut du moteur `{programs}/{app.name}` avec le parent personnel inchangé, conserve `allow_custom_dir: true`, l’identité et le mode GitHub. Les raccourcis et le nom de désinstallation sont CyVR QuestDev. Aucun code applicatif ne contient le mauvais chemin : le binaire validé de `6334439` est réutilisé sans compilation ni changement de version, avec comparaison exacte des octets/SHA-256 du payload publié.
+
+Avec les vrais exécutables 1.0.0/1.1.0 déjà compilés, les paquets corrigés passent installation au défaut sans argument de dossier, découverte, refus des fichiers altérés, mise à jour, relance confirmée, rollback, récupération 103 et désinstallation avec données conservées. Un parcours séparé installe et met à jour dans un emplacement personnalisé hors du parent Programs, puis vérifie démarrage, reçu à cet emplacement, nom Windows de désinstallation, raccourci réel et désinstallation.
+
+Le setup précédemment publié crée réellement l’ancien dossier suffixé dans un profil isolé. La désinstallation standard par son moteur conserve les données personnelles et les préférences du moteur ; le setup corrigé réinstalle dans le dossier normal. Une cible normale occupée par un fichier personnel est refusée sans modification. Aucun dossier installé, reçu ni enregistrement de registre n’est renommé ou réécrit par les tests. Les contrôles du setup final et de son portable sont reproduits avec `tools/verify_cyinstaller_distribution.py`, y compris `--custom-location` ; `tools/verify_cyinstaller_locations.py` couvre migration et mise à jour personnalisée. ADB est simulé ; aucune compilation ni nouveau test matériel/Linux n’est nécessaire pour cette correction Windows.
+
 ## Alpha 0.10.0-2 — distribution GitHub et portable autonome
 
 Validation du 29 novembre 2026 sur Windows x64 / MSVC 2022 : les **11 suites C++ et 14 tests Python Core** passent. Le paramètre `--test-timeout-scale 10` accorde davantage de temps aux processus et captures simulés sous forte charge ; il ne change aucun délai du programme distribué ni les assertions d’intégrité, de données et d’isolation.

@@ -75,6 +75,8 @@ Read the complete [English manual](https://mrmybal.github.io/CyVR_QuestDev/manua
 
 ## CyInstaller transition
 
+Packaging correction, same **0.10.0-alpha.2** binaries: the setup proposes `%LOCALAPPDATA%/Programs/CyVR QuestDev` and accepts a user-selected location. Existing installations are not moved automatically; see the migration manual below.
+
 Release **0.10.0-alpha.2** uses CyInstaller 0.1.0 in explicit GitHub mode (HTTPS and SHA-256, no publisher signature or signing key). Installed copies retain their AppData profile; the complete autonomous `-portable.zip` keeps independent settings and personal files in `UserData` and updates after folder moves. See the [migration manual](.CyDocBuild/manual/en/updates.md) and [local release instructions](.cyinstaller/README.md).
 
 

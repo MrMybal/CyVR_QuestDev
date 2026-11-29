@@ -3,6 +3,10 @@
 ## [0.10.0-alpha.2] - 2026-11-29
 <!-- cyinstaller: severity=recommended -->
 
+### Packaging correction (unchanged application binary)
+- Restore the real product name in the default installation folder and shortcuts; retain the per-user parent and custom location choice.
+- Document occupied-folder migration and controlled reinstall preserving data for existing suffixed installations.
+
 ### Changed
 - Use the published, hash-verified CyInstaller 0.1.0 engine in explicit GitHub verification mode (HTTPS and SHA-256, no signing keys).
 - Keep the permanent application ID and installed configuration/data paths.

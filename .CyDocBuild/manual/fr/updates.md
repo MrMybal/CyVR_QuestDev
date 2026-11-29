@@ -5,7 +5,7 @@ description: Mettez à jour installations et copies portables via GitHub Release
 section: Préférences
 parent: settings
 order: 81
-sourceRevision: 3
+sourceRevision: 4
 ---
 
 ## Rechercher une version {#download}
@@ -20,7 +20,9 @@ Cette release utilise explicitement le **mode de vérification GitHub** : dépô
 
 La première distribution publique CyInstaller est **0.10.0-alpha.2**. Les téléchargements 0.9 et antérieurs utilisaient l'ancien installateur/updater. Gardez une sauvegarde et l'ancienne application jusqu'à validation de la migration.
 
-Pour une installation, fermez l'ancienne app puis lancez le **win-x64-setup.exe** officiel dans un nouveau dossier vide. Le défaut `%LOCALAPPDATA%/Programs/CyVR QuestDev-CyInstaller` est distinct de l'ancien programme. Les préférences restent sous `%LOCALAPPDATA%/CyVR/QuestDev` ; les réglages connus d'apparence, de disposition et d'IA sont copiés une seule fois dans `config` sans écraser la destination ni supprimer les originaux. Plugins personnels, profils de plugins, données de l'assistant et `MetricsCaptures` gardent leurs emplacements. La désinstallation standard préserve les données personnelles.
+Pour une installation, fermez l'ancienne app puis lancez le **win-x64-setup.exe** officiel dans un nouveau dossier vide. Le défaut est `%LOCALAPPDATA%/Programs/CyVR QuestDev` ; un autre emplacement peut être choisi. Si la destination normale contient une installation ancienne, sauvegardez les fichiers personnels hors du programme, fermez-le et utilisez son désinstalleur vérifié avant de lancer le nouveau setup. Vérifiez que la destination est disponible ; n'ajoutez aucun suffixe pour contourner un dossier occupé. Les préférences restent sous `%LOCALAPPDATA%/CyVR/QuestDev` ; les réglages connus d'apparence, de disposition et d'IA sont copiés une seule fois dans `config` sans écraser la destination ni supprimer les originaux. Plugins personnels, profils de plugins, données de l'assistant et `MetricsCaptures` gardent leurs emplacements. La désinstallation standard préserve les données personnelles.
+
+Le paquetage corrigé conserve la version **0.10.0-alpha.2** et l'exécutable validé. Les installations gérées existantes, y compris dans `CyVR QuestDev-CyInstaller`, ne sont pas déplacées par le nouveau défaut. Cette correction de même version n'est pas une mise à niveau automatique. Pour changer d'emplacement : sauvegardez ailleurs `%LOCALAPPDATA%/CyVR/QuestDev` et les éventuels fichiers personnels du programme, fermez QuestDev, lancez `_cyinstall/cyinstall.exe uninstall --app mrmybal.cyvr.questdev --yes` depuis cette installation sans purge, puis le setup corrigé dans le dossier normal ou choisi disponible. Vérifiez les réglages et captures conservés au redémarrage. Ne renommez pas un dossier installé et ne modifiez ni reçus ni chemins du registre. Les mises à jour de version supérieure conservent l'emplacement enregistré.
 
 Pour le portable, extrayez le **win-x64-portable.zip complet** dans un dossier distinct et modifiable, puis lancez `CyVR_QuestDev.exe`. Cette archive contient déjà le moteur et son véritable reçu portable ; aucun setup ni enregistrement système n'est nécessaire. La configuration réside dans `UserData/config`, les données de l'assistant dans `UserData/assistant`, et captures/plugins/profils restent dans `UserData`. Déplacez tout le dossier après fermeture. Chaque copie possède ses propres données et son état de mise à jour ; elle ne met à jour ni une autre copie ni une installation. `CyInstallerUpdate.exe` ouvre aussi directement son updater. Le **portable-payload.zip** sert à l'updater, pas à l'extraction initiale.
 

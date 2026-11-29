@@ -28,7 +28,7 @@ def main():
     env=dict(os.environ,CYI_SANDBOX=str(work/'sandbox'),CYI_RELEASES_DIR=str(work/'releases'),
              LOCALAPPDATA=str(profile),TEMP=str(work/'tmp'),TMP=str(work/'tmp'),PYTHONDONTWRITEBYTECODE='1')
     assert args.case.isalnum(), 'Use a simple case identifier'
-    target=profile/('Programs/CyVR QuestDev-CyInstaller-'+args.case)
+    target=work/args.case/'CyVR QuestDev'
     assert target.is_relative_to(work) and not target.exists()
     setup=work/'releases/MrMybal/CyVR_QuestDev/v1.0.0/CyVR_QuestDev-1.0.0-win-x64-setup.exe'
     subprocess.run([str(setup),'--silent','--dir',str(target),'--log',str(work/'window-setup.jsonl')],env=env,check=True,timeout=180)

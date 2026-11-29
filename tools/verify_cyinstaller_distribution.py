@@ -17,6 +17,7 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--system-temp',action='store_true',help='Keep isolated setup fixtures on the system temp volume')
     parser.add_argument('--portable-sdk', action='store_true')
+    parser.add_argument('--custom-location', action='store_true',help='Test a separate user-selected location')
     parser.add_argument('--legacy-setup',type=Path,help='Optional existing local Ed25519 prototype; never generate a new signing key')
     parser.add_argument('--legacy-setup-sha256',help='Previously trusted SHA-256 of that prototype setup')
     parser.add_argument('--legacy-fixtures',type=Path,help='Completed GitHub-mode verification releases root')
@@ -55,7 +56,7 @@ def main():
                TEMP=str(temporary), TMP=str(temporary), PYTHONDONTWRITEBYTECODE='1')
     for key in ['CYI_RELEASES_DIR','QUESTDEV_CONNECTION','PYTHONPATH','PYTHONHOME','VIRTUAL_ENV']:
         env.pop(key,None)
-    target = profile/'Programs/CyVR QuestDev-CyInstaller'
+    target = work/'Custom location é'/'CyVR QuestDev' if args.custom_location else profile/'Programs/CyVR QuestDev'
     assert target.resolve().is_relative_to(work) and not target.exists()
     legacy_verified=False
     if args.legacy_setup:
@@ -76,7 +77,9 @@ def main():
         for file,content in fixtures.items(): assert file.read_text(encoding='utf-8')==content
         legacy_verified=True
     setup = release/update['assets']['win-x64']['setup']['file']
-    subprocess.run([str(setup),'--silent','--dir',str(target),'--log',str(work/'setup.jsonl')],
+    setup_args=[str(setup),'--silent','--log',str(work/'setup.jsonl')]
+    if args.custom_location: setup_args+=['--dir',str(target)]
+    subprocess.run(setup_args,
                    env=env,check=True,timeout=900)
     cli = target/'_cyinstall/cyinstall.exe'
     def command(parts):
@@ -93,6 +96,12 @@ def main():
     receipt = json.loads((profile/'CyInstaller/apps'/APP/'receipt.json').read_text(encoding='utf-8'))
     assert receipt['version']==version and receipt['signing']=={'mode':'github'}
     assert Path(receipt['install_dir']).resolve()==target
+    import winreg
+    registration=rf'Software\CyInstaller-Sandbox\HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\{APP}'
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER,registration,0,winreg.KEY_READ|winreg.KEY_WOW64_64KEY) as key:
+        assert winreg.QueryValueEx(key,'DisplayName')[0]=='CyVR QuestDev'
+        assert Path(winreg.QueryValueEx(key,'InstallLocation')[0]).resolve()==target
+    assert (work/'sandbox/StartMenu/CyVR QuestDev.lnk').is_file()
     assert not (target/'updater').exists() and (target/'Documentation/Documentation.html').is_file()
     capture = work/'updates.bmp'
     subprocess.run([str(target/'CyVR_QuestDev.exe'),'--adb',str(args.fake_adb.resolve()),'--updates-settings',
@@ -114,7 +123,7 @@ def main():
     result = {'version':version,'verification':'github','releaseHashesVerified':True,'realOfflineSetup':True,
               'startupConfirmed':True,'engineVerifyPassed':True,'configurationAndPersonalFilesPreserved':True,
               'standardUninstallPreservedData':True,'legacyEd25519TransitionVerified':legacy_verified,
-              'portableSdkAnd38McpTools':args.portable_sdk,'capture':str(capture)}
+              'portableSdkAnd38McpTools':args.portable_sdk,'customLocation':args.custom_location,'namesVerified':True,'capture':str(capture)}
     (work/'result.json').write_text(json.dumps(result,indent=2))
     (report_dir/'result.json').write_text(json.dumps(result,indent=2))
     print(json.dumps(result,indent=2))

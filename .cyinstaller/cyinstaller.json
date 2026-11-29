@@ -31,9 +31,6 @@
       "user"
     ],
     "default_scope": "user",
-    "default_dir": {
-      "user": "{programs}/CyVR QuestDev-CyInstaller"
-    },
     "allow_custom_dir": true,
     "launch_after_install": true
   },
@@ -67,13 +64,13 @@
     "shortcuts": [
       {
         "location": "start_menu",
-        "name": "CyVR QuestDev (CyInstaller)",
+        "name": "CyVR QuestDev",
         "target": "{install_dir}/CyVR_QuestDev.exe",
         "working_dir": "{install_dir}"
       },
       {
         "location": "desktop",
-        "name": "CyVR QuestDev (CyInstaller)",
+        "name": "CyVR QuestDev",
         "target": "{install_dir}/CyVR_QuestDev.exe",
         "working_dir": "{install_dir}",
         "option": "desktop_shortcut"
